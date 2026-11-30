@@ -397,7 +397,7 @@ body:has(#mxwrap) .shell{padding-top:var(--bar)}
 .fairside .avgcap{font-size:14px;line-height:20px;color:var(--ink3);margin-top:6px}
 .fairside .avg{font-family:var(--mono);font-size:44px;line-height:52px;font-weight:500;letter-spacing:-.05em}
 .fairside .avg small{font-family:var(--sans);font-size:14px;line-height:20px;font-weight:400;letter-spacing:0;color:var(--ink3);margin-left:6px}
-.frow{display:grid;grid-template-columns:64px minmax(0,1fr) 56px;align-items:center;gap:2px 12px;padding-block:10px;border-top:1px solid var(--line)}
+.frow{display:grid;grid-template-columns:64px minmax(0,1fr) 80px;align-items:center;gap:2px 12px;padding-block:10px;border-top:1px solid var(--line)}
 .frow:last-child{border-bottom:1px solid var(--line)}
 .frow.fhead{border-top:0;padding-block:0 6px}
 .fscale{display:flex;justify-content:space-between;font-size:13px;line-height:18px;color:var(--ink3)}
@@ -409,10 +409,10 @@ body:has(#mxwrap) .shell{padding-top:var(--bar)}
 .fdev i{position:absolute;top:4px;height:10px;display:block}
 .fdev i.over{left:50%;background:var(--ink)}
 .fdev i.under{right:50%;background:var(--ink3)}
-.fgap{font-family:var(--mono);font-size:17px;line-height:22px;font-weight:600;letter-spacing:-.03em;text-align:right;white-space:nowrap}
+.fgap{font-size:15px;line-height:22px;font-weight:600;text-align:right;white-space:nowrap}
 .fgap.same,.fgap.under{color:var(--ink3)}
 .fdet{grid-column:1 / -1;font-size:14px;line-height:20px;color:var(--ink3)}
-@media (min-width:640px){.frow{grid-template-columns:96px minmax(0,1fr) 72px}.fdet{grid-column:2 / -1}}
+@media (min-width:640px){.frow{grid-template-columns:96px minmax(0,1fr) 96px}.fdet{grid-column:2 / -1}}
 
 /* ---------- 5. 公基金 ---------- */
 .fhero{margin-top:28px}
@@ -520,7 +520,7 @@ body:has(#mxwrap) .shell{padding-top:var(--bar)}
 
 <script src="schedule-common.js?v=20261127-1"></script>
 <script src="schedule-duty-v2.js?v=20261201-1"></script>
-<script src="schedule-next-core.js?v=20261201-1"></script>
+<script src="schedule-next-core.js?v=20261201-2"></script>
 <script src="schedule-pc-core.js?v=20261126-1"></script>
 <script src="schedule-fund-core.js?v=20261106-1"></script>
 <script src="js/staff-gate.js?v=20261128-1"></script>
@@ -1510,26 +1510,32 @@ function jump(d){
 }
 
 /* ================= 公平帳 ================= */
+function fairGap(r){ // 跟同組平均比，一句白話；單位是層
+  var a=Math.abs(r.gap),n=a%1===0?String(a):a.toFixed(1);
+  return {short:r.close?'差不多':(r.gap>0?'多 ':'少 ')+n+' 層',long:r.close?'跟同組平均差不多':'比同組平均'+(r.gap>0?'多 ':'少 ')+n+' 層'};
+}
 function fairGroup(g,scale){
   var body=g.rows.map(function(r){
-    var w=(Math.abs(r.gap)/scale*50).toFixed(2)+'%';
-    var sign=r.gap>0?'+'+r.gap:r.gap<0?'−'+Math.abs(r.gap):'0';
-    var det='排了打掃 '+r.floors+' 層'+(r.trash?'＋倒垃圾 '+r.trash+' 次':'')+'＝'+r.sched+' 分・已做完 '+r.done+' 分';
+    var w=(Math.abs(r.gap)/scale*50).toFixed(2)+'%',gp=fairGap(r);
+    var lead=r.noDuty?(r.close?'不值班，只比打掃，跟大家差不多':'不值班，只比打掃：比平均'+(r.gap>0?'多 ':'少 ')+gp.short.slice(2)):gp.long;
+    var det=lead+'。排了打掃 '+r.floors+' 層'+(r.trash?'＋倒垃圾 '+r.trash+' 次':'')+'，共 '+r.sched+' 層'+(r.done>0?'・已完成 '+r.done+' 層':(r.sched>0?'・還沒輪到':''));
     var ex=[];if(r.floorsMissed)ex.push('沒掃 '+r.floorsMissed+' 層');if(r.trashMissed)ex.push('沒倒垃圾 '+r.trashMissed+' 次');if(r.noShow)ex.push('沒到班 '+r.noShow+' 次');
     return '<div class="frow'+(r.name===S.who?' me':'')+'"><span class="fname">'+esc(r.name)+'</span>'+
-      '<div class="fdev" role="img" aria-label="比平均'+(r.gap>0?'多 '+r.gap:r.gap<0?'少 '+Math.abs(r.gap):'相同')+'"><i class="'+r.side+'" style="width:'+w+'"></i></div>'+
-      '<span class="fgap '+r.side+'">'+sign+'</span>'+
+      '<div class="fdev" role="img" aria-label="'+gp.long+'"><i class="'+r.side+'" style="width:'+w+'"></i></div>'+
+      '<span class="fgap '+r.side+'">'+gp.short+'</span>'+
       '<span class="fdet">'+det+(ex.length?'・'+ex.join('・'):'')+'</span></div>';
   }).join('');
-  return '<section class="fairgrp"><div class="fairside"><h2>'+g.label+' '+g.rows.length+' 人</h2><p class="avgcap">平均每人</p><p class="avg">'+g.avg+'<small>分</small></p></div>'+
-    '<div><div class="frow fhead"><span></span><div class="fscale"><span>← 排得比平均少</span><span>排得比平均多 →</span></div><span>差幾分</span></div>'+body+'</div></section>';
+  return '<section class="fairgrp"><div class="fairside"><h2>'+g.label+' '+g.rows.length+' 人</h2><p class="avgcap">平均每人</p><p class="avg">'+g.avg+'<small>層</small></p>'+
+    (g.hasNoDuty?'<p class="avgcap">不在值班名單的人沒有倒垃圾，只拿打掃比（有值班的人平均掃 '+g.avgFloors+' 層）。</p>':'')+'</div>'+
+    '<div><div class="frow fhead"><span></span><div class="fscale"><span>← 排得比平均少</span><span>排得比平均多 →</span></div><span>跟平均比</span></div>'+body+'</div></section>';
 }
 function renderFair(){
-  var people=S.allEmployees.map(function(e){return {name:e.name,kind:SC.dutyV2Kind(e)}});
+  var onDuty={};SC.nextZhibanEligible(S.employees,S.year,S.month,S.dutyPool).forEach(function(e){onDuty[e.name]=1});
+  var people=S.allEmployees.map(function(e){return {name:e.name,kind:SC.dutyV2Kind(e),noDuty:!onDuty[e.name]}});
   var tally=SC.nextTally(S.M,TODAY);
   var groups=SC.nextFairness(people,tally);
   var scale=0;groups.forEach(function(g){g.rows.forEach(function(r){scale=Math.max(scale,Math.abs(r.gap))})});scale=scale||1;
-  return '<div class="view"><div class="pagehead"><div><h1 class="title">'+S.month+' 月公平帳</h1><p class="lede">看這個月誰被排到的打掃比較多、誰比較少。掃一層算 1 分，值班倒一次垃圾也算 1 分。每個人跟同組的平均比：正數是排得比別人多，負數是比別人少。</p></div></div>'+
+  return '<div class="view"><div class="pagehead"><div><h1 class="title">'+S.month+' 月公平帳</h1><p class="lede">看這個月誰排到的打掃比較多、比較少。單位是「層」：掃 1 層算 1 層，倒 1 次垃圾也算 1 層。每個人跟同組的平均比。</p></div></div>'+
     groups.map(function(g){return fairGroup(g,scale)}).join('')+'</div>';
 }
 
@@ -1977,7 +1983,7 @@ function rulesHTML(){
     '<h3>打掃</h3><ul>'+clean+'</ul>'+
     '<h3>今天以前的班</h3><ul><li>預排時今天以前（含今天）的日子鎖定不動，手動排的也會保留。</li></ul>'+
     (S.perms.confirm?'<h3>標記沒做</h3><ul><li>預設都算做完，只標沒做的人。</li><li>最近兩天在上方「標記沒做」；更早的日子把「點格子改」切到「標記沒做」再點格子。</li></ul>':'')+
-    '<h3>公平帳</h3><ul><li>用「分」計算：掃一層算 1 分，值班倒一次垃圾也算 1 分。業務、內勤、兼職各自跟自己組的平均比。</li><li>「排了」是整個月排好的量，正負數就是拿這個比；「已做完」是到今天為止真的做完的量，標了沒掃、沒倒垃圾的不算。</li></ul>'+
+    '<h3>公平帳</h3><ul><li>用「層」計算：掃 1 層算 1 層，值班倒 1 次垃圾也算 1 層。業務、內勤、兼職各自跟自己組的平均比，寫「多」就是比同組平均排得多，「少」就是排得少。</li><li>不在值班名單的人沒有倒垃圾，只拿打掃比，不會因為沒倒垃圾顯示成少排。</li><li>「排了」「共」是整個月排好的量，多少就是拿這個比；「已完成」是到今天為止真的做完的量，標了沒掃、沒倒垃圾的不算；月初還沒輪到的寫「還沒輪到」。</li></ul>'+
     '<h3>資料</h3><ul><li>資料和舊版排班表是同一份。</li></ul>'+
     '</div><div class="acts"><button class="btn btn2" data-mv="report">回報問題或意見</button><button class="btn" data-mv="ok">知道了</button></div>';
 }

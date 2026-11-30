@@ -203,24 +203,35 @@ SC.nextRestStatus = (t, target) => {
 };
 
 // ── 公平帳：每組（業務／內勤／兼職）各自的平均，標比平均多／少，沒有欠帳、追債、罰款字眼 ──
-// people = [{name, kind}]（kind 來自 SC.dutyV2Kind：biz／office／parttime）
+// 單位是「層」：掃 1 層算 1 層，倒 1 次垃圾算 SC.DUTY_V2_TRASH_FLOORS 層。
+// people = [{name, kind, noDuty?}]（kind 來自 SC.dutyV2Kind：biz／office／parttime；noDuty＝不在值班名單）
+// 2026-12-01 瓊安：不值班的人沒有倒垃圾，拿「打掃＋倒垃圾」去比平均會永遠少 2 層，看起來像被少排。
+// 同組裡有人倒垃圾、而這個人不在值班名單又一次垃圾都沒有 → 標 noDuty，只拿打掃層數去跟「有值班的人的平均打掃層數」比，
+// 不拉低同組平均。整組都沒人倒垃圾（例如內勤、兼職）不受影響。
 SC.NEXT_KIND_LABEL = { biz: "業務", office: "內勤", parttime: "兼職" };
+SC.NEXT_GAP_SAME = 0.5; // 差距不到這個層數，畫面寫「差不多」
 SC.nextFairness = (people, tally) => {
     const groups = [];
+    const r1 = (x) => Math.round(x * 10) / 10;
     ["biz", "office", "parttime"].forEach((kind) => {
         const list = people.filter((p) => p.kind === kind);
         if (!list.length) return;
         const rows = list.map((p, i) => {
             const t = tally[p.name] || { schedLayers: 0, doneLayers: 0, floorsSched: 0, trashSched: 0, floorsMissed: 0, trashMissed: 0, noShow: 0 };
-            return { name: p.name, order: i, sched: t.schedLayers, done: t.doneLayers, floors: t.floorsSched, trash: t.trashSched, floorsMissed: t.floorsMissed, trashMissed: t.trashMissed, noShow: t.noShow };
+            return { name: p.name, order: i, sched: t.schedLayers, done: t.doneLayers, floors: t.floorsSched, trash: t.trashSched, floorsMissed: t.floorsMissed, trashMissed: t.trashMissed, noShow: t.noShow, noDuty: !!p.noDuty };
         });
-        const avg = Math.round((rows.reduce((s, r) => s + r.sched, 0) / rows.length) * 10) / 10;
+        const mixed = rows.some((r) => r.trash > 0);
+        rows.forEach((r) => { r.noDuty = r.noDuty && mixed && r.trash === 0; });
+        const base = rows.filter((r) => !r.noDuty);
+        const avg = r1(base.reduce((s, r) => s + r.sched, 0) / base.length);
+        const avgFloors = r1(base.reduce((s, r) => s + r.floors, 0) / base.length);
         rows.forEach((r) => {
-            r.gap = Math.round((r.sched - avg) * 10) / 10;
+            r.gap = r1(r.noDuty ? r.floors - avgFloors : r.sched - avg);
             r.side = r.gap > 0 ? "over" : r.gap < 0 ? "under" : "same";
+            r.close = Math.abs(r.gap) < SC.NEXT_GAP_SAME; // 差不多
         });
         rows.sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap) || b.gap - a.gap || a.order - b.order);
-        groups.push({ kind, label: SC.NEXT_KIND_LABEL[kind], avg, rows });
+        groups.push({ kind, label: SC.NEXT_KIND_LABEL[kind], avg, avgFloors, hasNoDuty: rows.some((r) => r.noDuty), rows });
     });
     return groups;
 };
