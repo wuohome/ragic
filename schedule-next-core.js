@@ -227,6 +227,9 @@ SC.nextFairness = (people, tally) => {
 
 // ── 檢查清單 ──
 // 缺樓層、缺值班、同一人連兩天打掃、同一天多人值班。fix 只給「今天以後」的日子（鎖定的日子不補）。
+// 檢查門檻（2026-12-01 瓊安）：同一人兩次打掃至少隔幾天；內勤六人本月打掃天數最多差幾天
+SC.CLEAN_MIN_GAP_DAYS = 5;
+SC.OFFICE_MAX_DAY_GAP = 1;
 SC.nextChecks = (M, todayStr) => {
     const out = [];
     const W = SC.DAYS_TW;
@@ -255,6 +258,28 @@ SC.nextChecks = (M, todayStr) => {
             }
         }
     });
+    // 2026-12-01 同一人兩次打掃隔不到 5 天（連兩天上面已經有「連兩天」，這裡只抓隔 2–4 天；兩次都已過去的不提醒，改不動）
+    names.forEach((n) => {
+        const ds = []; for (let d = 1; d <= M.dim; d++) if (M.days[d].clean.some((g) => g.name === n)) ds.push(d);
+        for (let i = 1; i < ds.length; i++) {
+            const gap = ds[i] - ds[i - 1];
+            if (gap >= 2 && gap < SC.CLEAN_MIN_GAP_DAYS && SC._cmpDateStr(M.days[ds[i]].ds, todayStr) > 0) {
+                out.push({ d: ds[i - 1], kind: "gap", fix: null, text: `${n}兩次打掃只隔 ${gap} 天：${lab(ds[i - 1])}、${lab(ds[i])}（至少要隔 ${SC.CLEAN_MIN_GAP_DAYS} 天）` });
+            }
+        }
+    });
+    // 2026-12-01 內勤六人本月打掃天數差距 > 1（新制月份、本月以後才檢查；已過去的月份改不動）
+    if (SC.isDutyV2Month(M.year, M.month) && `${M.year}/${String(M.month).padStart(2, "0")}` >= String(todayStr).slice(0, 7)) {
+        const days = {};
+        SC.OFFICE_DUTY_NAMES.forEach((n) => { days[n] = 0; });
+        for (let d = 1; d <= M.dim; d++) M.days[d].clean.forEach((g) => { if (g.name in days) days[g.name]++; });
+        const arr = SC.OFFICE_DUTY_NAMES.map((n) => [n, days[n]]);
+        const mx = Math.max(...arr.map((x) => x[1])), mn = Math.min(...arr.map((x) => x[1]));
+        if (mx - mn > SC.OFFICE_MAX_DAY_GAP) {
+            const who = (v) => arr.filter((x) => x[1] === v).map((x) => x[0]).join("、");
+            out.push({ d: 1, kind: "officegap", fix: null, text: `內勤六人本月打掃天數差了 ${mx - mn} 天：最多 ${who(mx)}（${mx} 天），最少 ${who(mn)}（${mn} 天）；差距要在 ${SC.OFFICE_MAX_DAY_GAP} 天以內` });
+        }
+    }
     for (let d = 1; d <= M.dim; d++) {
         const day = M.days[d];
         const fixable = SC._cmpDateStr(day.ds, todayStr) > 0;

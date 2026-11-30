@@ -6,7 +6,9 @@
  *  2. 內勤五人兩人一組：一人 1F+4F、另一人 2F+3F，搭檔與兩層分配每次輪替。內勤六日/國定假日不排。
  *  3. 兼職每月一次，優先排六日（SC.PARTTIME_DUTY_FIRST_DATE 以前不排）；六日不夠的排平日。排除名單 SC.PARTTIME_DUTY_EXCLUDE。
  *  4. 值班與打掃脫鉤；倒垃圾歸值班的人，所以這裡完全不產生清運紀錄。
- *  5. 次數平均：業務每人約 1 次；剩下的平日給內勤組，五人次數盡量平均。同一人不連續兩天；SC.DUTY_NOT_ADJACENT_PAIRS 的兩人打掃日不相鄰。
+ *  5. 次數平均：業務每人約 1 次；剩下的平日給內勤組，六人次數差距 ≤ 1。同一人不連續兩天；SC.DUTY_NOT_ADJACENT_PAIRS 的兩人打掃日不相鄰。
+ *     2026-12-01 起內勤：內勤日照日曆日期平均分布；選人先擋「本月次數比最少者多 1 以上」、再輪替（最近兩個內勤日排過的先跳過）、
+ *     並對「距離此人其他打掃日 < 7 天」加懲罰；同一份內勤日重排多次挑次數最平均、間隔最長的一組。
  *  6. 今天以前（含今天）鎖定、手動紀錄不覆蓋（由呼叫端傳進 fixedByDate，這裡只補空缺）。
  */
 
@@ -225,7 +227,18 @@ SC.planDutyV2 = (o) => {
     let K = Math.max(0, Math.min(fullOpen.length - bizNeed, officeEligible.length));
     if (officePeople.length < 2) K = 0;
     const officeDays = [];
-    for (let i = 0; i < K; i++) officeDays.push(officeEligible[Math.floor((i + 0.5) * officeEligible.length / K)]);
+    // 2026-12-01：照日曆日期平均分布（原本照「可排日清單」第幾個取，遇到週末/假日會擠在一起，例如隔 2 天就又一組內勤）
+    // 把 K 個內勤日各自的理想日期均分在這個月第一個到最後一個可排日之間，再各取最靠近、尚未被取走的可排日
+    const first = officeEligible.length ? officeEligible[0].d : 1, last = officeEligible.length ? officeEligible[officeEligible.length - 1].d : 1;
+    const taken = new Set();
+    for (let i = 0; i < K; i++) {
+        const target = first + (i + 0.5) * (last - first + 1) / K - 0.5;
+        const cand = officeEligible.filter(y => !taken.has(y.ds))
+            .sort((a, b) => Math.abs(a.d - target) - Math.abs(b.d - target) || a.d - b.d)[0];
+        taken.add(cand.ds);
+        officeDays.push(cand);
+    }
+    officeDays.sort((a, b) => a.d - b.d);
 
     // ══ 3. 內勤組：逐日挑兩人，次數平均、搭檔輪替 ══
     const cnt = {}; officePeople.forEach(p => { cnt[p.name] = done(p.name); });
@@ -239,29 +252,90 @@ SC.planDutyV2 = (o) => {
     const pk = (a, b) => [a, b].sort().join("|");
     const fallbackBiz = [];
     const officeLog = []; // 先記下每天的兩人，全部排完後再微調 A/B 分法並寫入
+    // 內勤日歷史（含已鎖定/手動排好的內勤日），輪替用：{d, names}，依日期排序
+    const officeHist = [];
+    { const nameSet = new Set(officePeople.map(p => p.name));
+      Object.entries(fixedByDate).forEach(([ds, arr]) => {
+          const names = [...new Set((arr || []).map(a => a.empName).filter(n => nameSet.has(n)))];
+          const dd = Number(ds.split("/")[2]);
+          if (names.length >= 2 && ds.slice(0, 7) === dsOf(1).slice(0, 7)) officeHist.push({ d: dd, names });
+      });
+      officeHist.sort((a, b) => a.d - b.d); }
+    let OFFICE_REST_DAYS = 2; const OFFICE_CAP_GAP = 1, OFFICE_GAP_DAYS = 7, OFFICE_GAP_W = 0.4, OFFICE_TRIES = 30;
     // 剩下的內勤日裡能排的天數越少，同分時越先排（例：DUTY_OFF_WEEKDAYS 的人只剩部分星期能排，不先排就會落後）
     const scarcity = (n, i) => {
         const rest = officeDays.slice(i);
         return rest.filter(y => !isOff(n, y.ds)).length / rest.length;
     };
+    let noise = 0.01; // 第一輪幾乎不加亂數（最接近原本的貪心）；之後逐輪加大，讓重排真的長得不一樣
+    const runOfficePass = () => {
     officeDays.forEach((x, xi) => {
         const feas = (relax) => officePeople.filter(p => !isOff(p.name, x.ds) && (relax || !adjacent(p.name, x.d)));
         let pool = feas(false);
         if (pool.length < 2) pool = feas(true);
         if (pool.length < 2) { fallbackBiz.push(x); return; }
-        const sc = (n) => cnt[n] + CARRY_W * carry[n] + 0.5 * scarcity(n, xi);
+        // 2026-12-01 ① 本月次數上限：先排除「本月次數已比能排的人裡最少者多 1 以上」的人，湊不到兩人才放寬 → 內勤次數差距 ≤ 1
+        { const mn = Math.min(...officePeople.map(p => cnt[p.name])); const capped = pool.filter(p => cnt[p.name] <= mn + OFFICE_CAP_GAP); if (capped.length >= 2) pool = capped; }
+        // 2026-12-01 ② 輪替：最近 OFFICE_REST_DAYS 個內勤日排過的人先跳過（六人兩人一組，輪一圈剛好三個內勤日），湊不到兩人才放寬
+        { const recent = new Set(officeHist.filter(h => h.d < x.d).sort((a, b) => a.d - b.d).slice(-OFFICE_REST_DAYS).flatMap(h => h.names));
+          const rested = pool.filter(p => !recent.has(p.name)); if (rested.length >= 2) pool = rested; }
+        // 2026-12-01 ③ 距離此人其他打掃日（前後都算）不到 OFFICE_GAP_DAYS 天的加懲罰，越近越重，盡量不讓同一人同一週掃兩次
+        const gapPen = (n) => { let dist = 99; for (let k = 1; k < OFFICE_GAP_DAYS && dist === 99; k++) if (hasDuty(n, x.d - k) || hasDuty(n, x.d + k)) dist = k; return dist < OFFICE_GAP_DAYS ? OFFICE_GAP_W * (OFFICE_GAP_DAYS - dist) : 0; };
+        const sc = (n) => cnt[n] + CARRY_W * carry[n] + 0.5 * scarcity(n, xi) + gapPen(n);
         let best = null;
         for (let i = 0; i < pool.length; i++) for (let j = i + 1; j < pool.length; j++) {
             const a = pool[i].name, b = pool[j].name;
-            const s = sc(a) + sc(b) + 0.3 * (pairCnt[pk(a, b)] || 0) + rand() * 0.01;
+            const s = sc(a) + sc(b) + 0.3 * (pairCnt[pk(a, b)] || 0) + rand() * noise;
             if (!best || s < best.s) best = { a, b, s };
         }
         const { a, b } = best;
         place(x.ds, a); place(x.ds, b); used.add(x.ds); dayKinds[x.ds] = "office";
         [a, b].forEach(n => { cnt[n]++; });
         pairCnt[pk(a, b)] = (pairCnt[pk(a, b)] || 0) + 1;
+        officeHist.push({ d: x.d, names: [a, b] });
         officeLog.push({ x, fa: a, fb: b }); // fa 先暫定掃 1F+4F，下面再微調
     });
+    };
+    // 2026-12-01 同一份內勤日重排多次（亂數不同），挑「次數差距小、同一人兩次打掃間隔長」的一組；單次貪心遇到曾琬容週一週五不能排之類的限制會落後
+    const snapAssigned = () => Object.fromEntries(Object.entries(assignedOn).map(([k, v]) => [k, new Set(v)]));
+    const base = { assigned: snapAssigned(), cnt: { ...cnt }, used: new Set(used), dayKinds: { ...dayKinds }, histLen: officeHist.length };
+    const restoreBase = () => {
+        Object.keys(assignedOn).forEach(k => delete assignedOn[k]);
+        Object.entries(base.assigned).forEach(([k, v]) => { assignedOn[k] = new Set(v); });
+        Object.keys(cnt).forEach(k => delete cnt[k]); Object.assign(cnt, base.cnt);
+        used.clear(); base.used.forEach(v => used.add(v));
+        Object.keys(dayKinds).forEach(k => delete dayKinds[k]); Object.assign(dayKinds, base.dayKinds);
+        Object.keys(pairCnt).forEach(k => delete pairCnt[k]);
+        officeHist.length = base.histLen; officeLog.length = 0; fallbackBiz.length = 0;
+    };
+    const passScore = () => {
+        const c = officePeople.map(p => cnt[p.name]);
+        let sc2 = Math.max(0, Math.max(...c) - Math.min(...c) - OFFICE_CAP_GAP) * 1000 + fallbackBiz.length * 500;
+        officePeople.forEach(p => {
+            const ds = []; for (let q = 1; q <= dim; q++) if (hasDuty(p.name, q)) ds.push(q);
+            for (let i = 1; i < ds.length; i++) { const g = ds[i] - ds[i - 1]; if (g < 5) sc2 += 100; if (g < OFFICE_GAP_DAYS) sc2 += 10 + (OFFICE_GAP_DAYS - g); }
+        });
+        return sc2;
+    };
+    if (officeDays.length) {
+        let bestPass = null;
+        for (let t = 0; t < OFFICE_TRIES; t++) {
+            restoreBase();
+            noise = t === 0 ? 0.01 : 0.2 + 0.8 * rand();
+            OFFICE_REST_DAYS = t === 0 ? 2 : Math.floor(rand() * 3); // 輪替跳過幾個內勤日：第一輪 2，之後 0–2 都試（有人週一週五不能排時，硬輪替會讓他落後）
+            runOfficePass();
+            const v = passScore();
+            if (!bestPass || v < bestPass.v) bestPass = { v, assigned: snapAssigned(), cnt: { ...cnt }, used: new Set(used), dayKinds: { ...dayKinds }, log: officeLog.map(e => ({ ...e })), fb: fallbackBiz.slice(), pairs: { ...pairCnt }, histLen: officeHist.length, hist: officeHist.slice() };
+            if (v === 0) break;
+        }
+        restoreBase();
+        Object.keys(assignedOn).forEach(k => delete assignedOn[k]);
+        Object.entries(bestPass.assigned).forEach(([k, v]) => { assignedOn[k] = new Set(v); });
+        Object.assign(cnt, bestPass.cnt); bestPass.used.forEach(v => used.add(v)); Object.assign(dayKinds, bestPass.dayKinds);
+        Object.assign(pairCnt, bestPass.pairs);
+        officeHist.length = 0; officeHist.push(...bestPass.hist);
+        officeLog.push(...bestPass.log); fallbackBiz.push(...bestPass.fb);
+    }
     // 兩層分法輪替：反覆嘗試把某天的 A/B 對調，只要「每人 A 組與 B 組次數的落差總和」變小就換
     const imbalance = () => officePeople.reduce((s, p) => s + Math.abs(typeCnt[p.name].A - typeCnt[p.name].B), 0);
     officeLog.forEach(({ fa, fb }) => { typeCnt[fa].A++; typeCnt[fb].B++; });
