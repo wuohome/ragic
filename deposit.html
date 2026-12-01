@@ -1069,7 +1069,7 @@ input[type="date"] {
       <div class="field-group">
         <label class="field-label" for="eid1000818">月租金（元）<span class="required">*</span></label>
         <input class="input" id="eid1000818" name="1000818" type="text" inputmode="numeric"
-          placeholder="例：25,000" oninput="formatMoney(this)">
+          placeholder="例：25,000" oninput="formatMoney(this, event)">
         <div class="error-msg" id="err-rent">租金要填數字喔</div>
       </div>
 
@@ -1077,7 +1077,7 @@ input[type="date"] {
       <div class="field-group">
         <label class="field-label" for="eid1000819">押金（元）<span class="required">*</span></label>
         <input class="input" id="eid1000819" name="1000819" type="text" inputmode="numeric"
-          placeholder="例：50,000" oninput="formatMoney(this)">
+          placeholder="例：50,000" oninput="formatMoney(this, event)">
         <div class="error-msg" id="err-deposit">押金要填數字喔</div>
       </div>
 
@@ -1234,7 +1234,7 @@ input[type="date"] {
       <div class="field-group">
         <label class="field-label" for="eid1000832">要約定金（元）<span class="required">*</span></label>
         <input class="input" id="eid1000832" name="1000832" type="text" inputmode="numeric"
-          placeholder="例：30,000" oninput="formatMoney(this)">
+          placeholder="例：30,000" oninput="formatMoney(this, event)">
         <div class="error-msg" id="err-earnest">要約定金要填數字喔</div>
       </div>
 
@@ -1372,7 +1372,7 @@ input[type="date"] {
           <span style="font-weight:400;color:var(--text-muted);font-size:13px;">（選填）</span>
         </label>
         <input class="input" id="eid1000839" name="1000839" type="text" inputmode="numeric"
-          placeholder="例：25,000" oninput="formatMoney(this)">
+          placeholder="例：25,000" oninput="formatMoney(this, event)">
       </div>
 
       <!-- 選擇群組（EID 1001815）已移除：Ragic 資料權限欄由後端自動帶值，前端不送 -->
@@ -1839,11 +1839,41 @@ function validateStep(n) {
 }
 
 /* ── Money Formatting ──────────────────────────────────────────────── */
-function formatMoney(el) {
-  const raw = el.value.replace(/[^\d]/g, "");
+// 金額欄邊打邊加千分位逗號。重寫 value 會把游標丟到最後，所以記下「游標前有幾個數字」，
+// 加完逗號再把游標放回同一個數字後面（2026-12-01 問題回報：改中間數字時游標亂跳、逗號刪不掉）。
+// 全形數字（中文輸入法）先轉半形；輸入法組字中不動，組完由 compositionend 補整理。
+function formatMoney(el, ev) {
+  if (ev && ev.isComposing) return;
+  const v = el.value.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+  const caret = el.selectionStart == null ? v.length : el.selectionStart;
+  const allDigits = v.replace(/[^\d]/g, "");
+  const raw = allDigits.replace(/^0+(?=\d)/, "");
   if (raw === "") { el.value = ""; return; }
-  el.value = Number(raw).toLocaleString("en-US");
+  const digitsBefore = Math.max(0, v.slice(0, caret).replace(/[^\d]/g, "").length - (allDigits.length - raw.length));
+  const out = Number(raw).toLocaleString("en-US");
+  if (el.value !== out) el.value = out;
+  if (document.activeElement !== el) return;
+  let pos = 0, seen = 0;
+  while (pos < out.length && seen < digitsBefore) { if (out[pos] !== ",") seen++; pos++; }
+  el.setSelectionRange(pos, pos);
 }
+
+function isMoneyInput(el) {
+  return el instanceof HTMLInputElement && (el.getAttribute("oninput") || "").startsWith("formatMoney");
+}
+
+// 退格／Delete 碰到逗號：先跨過逗號，讓瀏覽器刪掉旁邊那個數字（不然刪掉逗號又被補回來，看起來按了沒反應）
+document.addEventListener("keydown", e => {
+  const el = e.target;
+  if (!isMoneyInput(el) || el.selectionStart !== el.selectionEnd) return;
+  const p = el.selectionStart;
+  if (e.key === "Backspace" && p > 0 && el.value[p - 1] === ",") el.setSelectionRange(p - 1, p - 1);
+  else if (e.key === "Delete" && el.value[p] === ",") el.setSelectionRange(p + 1, p + 1);
+});
+
+document.addEventListener("compositionend", e => {
+  if (isMoneyInput(e.target)) formatMoney(e.target);
+});
 
 function rawMoney(str) {
   const n = parseInt(str.replace(/[^\d]/g, ""), 10);
