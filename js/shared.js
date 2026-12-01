@@ -36,6 +36,13 @@ export const NAME_ALIASES = {
 // WORKER PROXY API
 // ════════════════════════════════════════════════════════════════
 
+// 錯誤回應常是 HTML（Cloudflare 502 頁等），直接 res.json() 會丟「Unexpected token <」把狀態碼吃掉。
+// 非 2xx 時解析失敗回 null，讓呼叫端拿到「Worker xxx 502: Bad Gateway」；2xx 卻不是 JSON 仍照舊丟錯。
+async function readJsonBody(res) {
+  try { return await res.json(); }
+  catch (e) { if (res.ok) throw e; return null; }
+}
+
 /**
  * GET via Cloudflare Worker proxy.
  * @param {string} action - worker action name (e.g. 'listStaff')
@@ -45,7 +52,7 @@ export async function workerGet(action, params = {}) {
   const qs = new URLSearchParams(params).toString();
   const url = `${WORKER_BASE}/${action}${qs ? '?' + qs : ''}`;
   const res = await fetch(url);
-  const data = await res.json();
+  const data = await readJsonBody(res);
   if (!res.ok) throw new Error(`Worker ${action} ${res.status}: ${data?.error || res.statusText}`);
   return data;
 }
@@ -62,7 +69,7 @@ export async function workerPost(action, data = {}) {
     if (v !== undefined && v !== null) body.append(k, v);
   }
   const res = await fetch(url, { method: 'POST', body });
-  const json = await res.json();
+  const json = await readJsonBody(res);
   if (!res.ok) throw new Error(`Worker POST ${action} ${res.status}: ${json?.error || res.statusText}`);
   return json;
 }
@@ -240,6 +247,20 @@ export function completenessEmoji(level) {
 }
 
 /**
+ * 把完整地址拆成 縣市／區／其餘，給 renderAddressInput 預填用。
+ * 縣市對得到但區不在 TW_DISTRICTS 清單（如臺中市大里區）時，區留空、其餘整段放 street，
+ * 不可把路名門牌丟掉——否則一存檔地址就只剩縣市。
+ * @returns {{ city: string, dist: string, street: string }}
+ */
+export function splitTwAddress(addr) {
+  const s = String(addr || '');
+  const city = Object.keys(TW_DISTRICTS).find(c => s.includes(c)) || '';
+  if (!city) return { city: '', dist: '', street: s };
+  const dist = TW_DISTRICTS[city].find(d => s.includes(d)) || '';
+  return { city, dist, street: s.replace(city, '').replace(dist, '').trim() };
+}
+
+/**
  * Render city+district+street structured address input
  * @returns {{ getAddress: () => string, setAddress: (addr) => void }}
  */
@@ -269,22 +290,13 @@ export function renderAddressInput(container, initialAddr = '') {
 
   // Parse initial address
   if (initialAddr) {
-    for (const city of Object.keys(TW_DISTRICTS)) {
-      if (initialAddr.includes(city)) {
-        cityEl.value = city;
-        cityEl.dispatchEvent(new Event('change'));
-        for (const dist of TW_DISTRICTS[city]) {
-          if (initialAddr.includes(dist)) {
-            distEl.value = dist;
-            const rest = initialAddr.replace(city, '').replace(dist, '');
-            streetEl.value = rest.trim();
-            break;
-          }
-        }
-        break;
-      }
+    const { city, dist, street } = splitTwAddress(initialAddr);
+    if (city) {
+      cityEl.value = city;
+      cityEl.dispatchEvent(new Event('change'));
+      distEl.value = dist;
     }
-    if (!cityEl.value) streetEl.value = initialAddr;
+    streetEl.value = street;
   }
 
   return {
