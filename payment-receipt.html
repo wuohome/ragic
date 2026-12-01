@@ -906,9 +906,10 @@
       if (val === null || val === undefined || val === "") return "$ 0";
       const s = String(val).trim();
       const isNeg = /^-/.test(s) || /^\$\s*-/.test(s);
-      const digits = s.replace(/[^\d]/g, "");
-      if (!digits) return "$ 0";
-      return (isNeg ? "-$ " : "$ ") + Number(digits).toLocaleString("zh-TW");
+      // 2026-12-01：保留小數點再四捨五入到元（原本連小數點一起刪，12000.5 會顯示成 120,005）
+      const n = Math.round(parseFloat(s.replace(/[^\d.]/g, "")));
+      if (!n) return "$ 0";
+      return (isNeg ? "-$ " : "$ ") + n.toLocaleString("zh-TW");
     }
 
     // 依 ROLE 取對應欄位 ID
@@ -1670,7 +1671,8 @@
         result += groupStr(wan) + '萬';
       }
       if (ge > 0) {
-        if ((yi > 0 || wan > 0) && ge < 1000) result += '零';
+        // 前面有更高位，且（個位組不滿仟，或萬位整組是 0）就要補零；後者 2026-12-01 補（壹億零參仟肆佰）
+        if ((yi > 0 || wan > 0) && (ge < 1000 || wan === 0)) result += '零';
         result += groupStr(ge);
       }
       return '新臺幣 ' + result + '元整';

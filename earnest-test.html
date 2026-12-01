@@ -597,8 +597,9 @@
 
     function formatCurrency(val) {
         if (!val) return "$ 0";
-        const digits = String(val).replace(/[^\d]/g, "");
-        return "$ " + Number(digits).toLocaleString("zh-TW");
+        // 2026-12-01：保留小數點再四捨五入到元（原本連小數點一起刪，12000.5 會顯示成 120,005）
+        const n = Math.round(parseFloat(String(val).replace(/[^\d.]/g, "")));
+        return "$ " + (n || 0).toLocaleString("zh-TW");
     }
 
     function parseBBCode(text) {
