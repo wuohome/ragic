@@ -353,6 +353,7 @@ test("等價：員工名單（人員池、順序、部門顯示）與舊頁 load
 const runOldDuty = async ({ seed, todayStr, raw, noRestFrom }) => {
     const ctx = mkCtx(seed, todayStr);
     const SC = ctx.SC;
+    SC.DUTY_EXTRA_RULES = false; // 舊頁呼叫的是同一支 SC.planDutyV2：等價比對時兩邊都關掉 2026-12-02 新規則（舊頁不會帶上月紀錄進來）
     const year = 2026, month = 11;
     const { allEmployees, employees } = SC.nextBuildEmployees(mkEmpJson(), year, month);
     // 舊頁的 leaves／noRest 狀態：照 load() 的做法由原始紀錄整理
@@ -384,9 +385,10 @@ const runOldDuty = async ({ seed, todayStr, raw, noRestFrom }) => {
     await factory(...names.map((n) => deps[n]))();
     return log;
 };
-const runNewDuty = (seed, todayStr, raw) => {
+const runNewDuty = (seed, todayStr, raw, extraRules = true) => {
     const ctx = mkCtx(seed, todayStr);
     const SC = ctx.SC;
+    SC.DUTY_EXTRA_RULES = extraRules; // 等價比對時關掉 2026-12-02 新增的規則（夫妻值班、值班打掃隔開、同週一次），舊頁沒有；新規則見 tests/duty-rules.test.mjs
     const { allEmployees } = SC.nextBuildEmployees(mkEmpJson(), 2026, 11);
     const noRest = {};
     SC.nextParse(raw).forEach((r) => { if (r.type === "禁休" && SC.nextInMonth(r, 2026, 11)) noRest[r.date] = { ragicId: r.id }; });
@@ -403,7 +405,7 @@ for (const [label, todayStr, kind] of [["整月未來（10/29）", "2026/10/29",
         for (const seed of [1, 2, 3, 42, 2026]) {
             const raw = withoutPlannedDuty(mkRaw(kind));
             const o = await runOldDuty({ seed, todayStr, raw });
-            const n = runNewDuty(seed, todayStr, raw);
+            const n = runNewDuty(seed, todayStr, raw, false);
             eq(n.deleted, o.deleted, `seed ${seed} 刪除清單不同`);
             eq(n.created, o.created, `seed ${seed} 新增清單不同`);
             assert.ok(o.created.length > 0 || todayStr === "2026/11/01");
@@ -474,6 +476,7 @@ for (const [label, todayStr] of [["整月未來（10/29）", "2026/10/29"], ["�
         const ctx = mkCtx(1, todayStr);
         const SC = ctx.SC;
         SC.DUTY_WEEKDAY_ONLY_NAMES = []; // 舊頁沒有這條，新規則另有專屬測試
+        SC.DUTY_EXTRA_RULES = false;     // 同上：2026-12-02 的夫妻值班／值班打掃隔開，見 tests/duty-rules.test.mjs
         const { employees } = SC.nextBuildEmployees(mkEmpJson(), 2026, 11);
         const noRest = {};
         SC.nextParse(raw).forEach((r) => { if (r.type === "禁休" && SC.nextInMonth(r, 2026, 11)) noRest[r.date] = { ragicId: r.id }; });

@@ -115,7 +115,21 @@ SC.nextBuildMonth = (records, year, month) => {
             missedFloors: recs.filter((x) => x.missed).map((x) => x.floor).sort(),
         })).sort((a, b) => a.floors[0] - b.floors[0]);
     }
-    return { year, month, dim, days };
+    // 2026-12-02 前後月邊緣：上月最後 7 天、下月前 7 天的打掃與值班，只給跨月檢查（同一週兩次、值班相隔）用，不畫在表上
+    const edge = {};
+    const firstDs = SC.fmtDate(year, month, 1), lastDs = SC.fmtDate(year, month, dim);
+    records.forEach((r) => {
+        if (SC.nextInMonth(r, year, month)) return;
+        const isClean = r.type === "值日" && /^[1-4]F$/.test(r.note), isDuty = r.type === "值班";
+        if (!isClean && !isDuty) return;
+        const ds = SC.fmtDate(..._nextYMD(r.date));
+        const before = SC.dsDiff(firstDs, ds), after = SC.dsDiff(ds, lastDs);
+        if (!((before > 0 && before <= 7) || (after > 0 && after <= 7))) return;
+        const e = (edge[ds] ||= { clean: [], duty: [] });
+        const arr = isClean ? e.clean : e.duty;
+        if (!arr.includes(r.emp)) arr.push(r.emp);
+    });
+    return { year, month, dim, days, edge };
 };
 
 // 某人某天的格子內容
@@ -241,7 +255,8 @@ SC.nextFairness = (people, tally) => {
 // 檢查門檻（2026-12-01 瓊安）：同一人兩次打掃至少隔幾天；內勤六人本月打掃天數最多差幾天
 SC.CLEAN_MIN_GAP_DAYS = 5;
 SC.OFFICE_MAX_DAY_GAP = 1;
-SC.nextChecks = (M, todayStr) => {
+// opts.hireOf(name) → 聘雇類別（正職／承攬／兼職…）；有給才做「兼職應排六日」（d）檢查
+SC.nextChecks = (M, todayStr, opts) => {
     const out = [];
     const W = SC.DAYS_TW;
     const nameless = M.nameless || [];
@@ -314,6 +329,96 @@ SC.nextChecks = (M, todayStr) => {
             if ((has(a, d) && has(b, d + 1)) || (has(b, d) && has(a, d + 1))) {
                 out.push({ d, kind: "twice", fix: null, text: `${a}、${b}排在相鄰兩天打掃：${lab(d)}、${lab(d + 1)}` });
             }
+        }
+    });
+    // ── 2026-12-02 新增六條（12 月五輪人工對調才合理，原本程式沒擋也沒查）。規則同預排：SC.planDutyV2／SC.nextPlanZhiban ──
+    // 先把打掃、值班各整理成「人 → 日期清單」，含上月最後 7 天、下月前 7 天（跨月要看）。只提醒「較晚那一天在今天以後」的（改得動的）。
+    const evt = { clean: {}, duty: {} };
+    const addEvt = (k, n, ds) => { const a = ((evt[k][n]) ||= []); if (!a.includes(ds)) a.push(ds); };
+    for (let d = 1; d <= M.dim; d++) {
+        M.days[d].clean.forEach((g) => addEvt("clean", g.name, M.days[d].ds));
+        M.days[d].duty.forEach((x) => addEvt("duty", x.name, M.days[d].ds));
+    }
+    Object.entries(M.edge || {}).forEach(([ds, e]) => { e.clean.forEach((n) => addEvt("clean", n, ds)); e.duty.forEach((n) => addEvt("duty", n, ds)); });
+    Object.values(evt).forEach((m) => Object.values(m).forEach((a) => a.sort()));
+    const first = M.days[1].ds, last = M.days[M.dim].ds;
+    const dOf = (ds) => (SC._cmpDateStr(ds, first) < 0 ? 1 : SC._cmpDateStr(ds, last) > 0 ? M.dim : Number(ds.split("/")[2]));
+    const labDs = (ds) => { const t = ds.split("/").map(Number); return `${t[1]}/${t[2]}（${W[new Date(t[0], t[1] - 1, t[2]).getDay()]}）`; };
+    const later = (a, b) => (SC._cmpDateStr(a, b) >= 0 ? a : b);
+    const future = (ds) => SC._cmpDateStr(ds, todayStr) > 0;
+    const monthOf = (ds) => ds.slice(0, 7) === first.slice(0, 7);
+    // a. 夫妻（打掃、值班合起來看）同一天或相鄰日。兩人都是打掃又相鄰的，上面「排在相鄰兩天打掃」已經報過，這裡不重複
+    SC.DUTY_NOT_ADJACENT_PAIRS.forEach(([a, b]) => {
+        const items = (n) => [...(evt.clean[n] || []).map((ds) => ({ ds, t: "打掃" })), ...(evt.duty[n] || []).map((ds) => ({ ds, t: "值班" }))];
+        const seen = new Set();
+        items(a).forEach((ea) => items(b).forEach((eb) => {
+            const diff = Math.abs(SC.dsDiff(ea.ds, eb.ds));
+            if (diff > 1 || !future(later(ea.ds, eb.ds))) return;
+            if (diff === 1 && ea.t === "打掃" && eb.t === "打掃") return;
+            const key = [ea.ds + ea.t, eb.ds + eb.t].sort().join("|");
+            if (seen.has(key)) return; seen.add(key);
+            const text = diff === 0
+                ? `${a}、${b}同一天都有排班：${labDs(ea.ds)} ${a}${ea.t}、${b}${eb.t}（夫妻兩人不排同一天）`
+                : `${a}、${b}排在相鄰兩天：${labDs(ea.ds)} ${a}${ea.t}、${labDs(eb.ds)} ${b}${eb.t}（夫妻兩人不排同一天或相鄰日，打掃和值班合起來算）`;
+            out.push({ d: dOf(later(ea.ds, eb.ds)), kind: "couple", fix: null, text });
+        }));
+    });
+    // b. 同一人值班和打掃隔不到 2 天（同一天、隔 1 天都算）
+    Object.keys(evt.duty).forEach((n) => (evt.clean[n] || []).forEach((c) => evt.duty[n].forEach((z) => {
+        const diff = Math.abs(SC.dsDiff(c, z));
+        if (diff >= 2 || !future(later(c, z))) return;
+        out.push({ d: dOf(later(c, z)), kind: "dutyclean", fix: null, text: diff === 0
+            ? `${n} ${labDs(c)}同一天又值班又打掃（值班和打掃前後都要隔開）`
+            : `${n}值班和打掃只隔 ${diff} 天：${labDs(z)}值班、${labDs(c)}打掃（至少要隔 2 天）` });
+    })));
+    // c. 同一人同一週（週一到週日）打掃兩次，含跨月。同月內隔不到 5 天的，上面「連兩天」「只隔 N 天」已經報過，這裡只補隔 5、6 天（週一和週六、週日）與跨月
+    Object.entries(evt.clean).forEach(([n, ds]) => {
+        for (let i = 1; i < ds.length; i++) {
+            const a = ds[i - 1], b = ds[i];
+            if (!SC.sameWeekDs(a, b) || !future(b)) continue;
+            if (monthOf(a) && monthOf(b) && SC.dsDiff(b, a) < SC.CLEAN_MIN_GAP_DAYS) continue;
+            out.push({ d: dOf(b), kind: "sameweek", fix: null, text: `${n}同一週打掃兩次：${labDs(a)}、${labDs(b)}（週一到週日算一週，同一週只掃一次）` });
+        }
+    });
+    // d. 兼職被排平日，但同月有週末是業務在掃，那位兼職週末沒排休、也不在「只排平日」名單 → 應該排六日
+    if (opts && typeof opts.hireOf === "function") {
+        const kindOfN = (n) => SC.dutyV2Kind({ name: n, hire: opts.hireOf(n) });
+        const bizWeekends = [];
+        for (let d = 1; d <= M.dim; d++) {
+            const day = M.days[d];
+            if ((day.dow === 0 || day.dow === 6) && future(day.ds) && SC._cmpDateStr(day.ds, SC.PARTTIME_DUTY_FIRST_DATE) >= 0 && day.clean.some((g) => kindOfN(g.name) === "biz")) bizWeekends.push(d);
+        }
+        if (bizWeekends.length) {
+            Object.entries(evt.clean).forEach(([n, ds]) => {
+                if (kindOfN(n) !== "parttime" || SC.DUTY_WEEKDAY_ONLY_NAMES.includes(n)) return;
+                const mine = ds.filter(monthOf);
+                if (mine.some((x) => { const w = new Date(x).getDay(); return w === 0 || w === 6; })) return; // 已經排在週末
+                const wd = mine.find((x) => { const w = new Date(x).getDay(); return w >= 1 && w <= 5 && future(x); });
+                if (!wd) return;
+                const free = bizWeekends.filter((d) => !M.days[d].rest.some((r) => r.name === n));
+                if (!free.length) return;
+                const shown = free.slice(0, 2).map((d) => lab(d)).join("、") + (free.length > 2 ? ` 等 ${free.length} 天` : "");
+                out.push({ d: dOf(wd), kind: "parttime", fix: null, text: `${n} 是兼職，應排六日：${labDs(wd)}排了平日，但 ${shown} 是業務在掃，${n}那幾天沒排休` });
+            });
+        }
+    }
+    // e. 內勤同一組搭檔同月出現兩次以上（新制月份；搭檔要輪替）
+    if (SC.isDutyV2Month(M.year, M.month)) {
+        const pairs = {};
+        for (let d = 1; d <= M.dim; d++) {
+            const names = M.days[d].clean.map((g) => g.name).filter((n) => SC.OFFICE_DUTY_NAMES.includes(n)).sort();
+            for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) (pairs[names[i] + "、" + names[j]] ||= []).push(d);
+        }
+        Object.entries(pairs).forEach(([k, ds]) => {
+            if (ds.length < 2 || !future(M.days[ds[ds.length - 1]].ds)) return;
+            out.push({ d: ds[ds.length - 1], kind: "pair", fix: null, text: `內勤 ${k} 這個月搭檔了 ${ds.length} 次：${ds.map((d) => lab(d)).join("、")}（內勤搭檔要輪替，同一組一個月只搭一次）` });
+        });
+    }
+    // f. 同一人兩次值班隔不到 3 天
+    Object.entries(evt.duty).forEach(([n, ds]) => {
+        for (let i = 1; i < ds.length; i++) {
+            const gap = SC.dsDiff(ds[i], ds[i - 1]);
+            if (gap < 3 && future(ds[i])) out.push({ d: dOf(ds[i]), kind: "dutygap", fix: null, text: `${n}兩次值班只隔 ${gap} 天：${labDs(ds[i - 1])}、${labDs(ds[i])}（至少要隔 3 天）` });
         }
     });
     return out.sort((a, b) => a.d - b.d);
@@ -471,10 +576,21 @@ SC.nextPlanDuty = (o) => {
     // 人事異動預約：這天的身分不在值日池（SC.pcMonthPlan 的 dutyBlocked）
     Object.entries(o.blockedByDate || {}).forEach(([ds, names]) => names.forEach((n) => (offByDate[ds] ||= new Set()).add(n)));
 
+    // 2026-12-02 上月最後 7 天的打掃、值班：跨月「同一週只掃一次」「值班前後 1 天不掃」「夫妻不相鄰」要看
+    const prevCleanByDate = {}, prevZhibanByDate = {};
+    const firstDs = SC.fmtDate(year, month, 1);
+    recs.forEach((r) => {
+        if (SC.nextInMonth(r, year, month)) return;
+        const ds = SC.fmtDate(..._nextYMD(r.date));
+        const before = SC.dsDiff(firstDs, ds);
+        if (before < 1 || before > 7) return;
+        if (r.type === "值日" && /^[1-4]F$/.test(r.note)) { const a = (prevCleanByDate[ds] ||= []); if (!a.includes(r.emp)) a.push(r.emp); }
+        else if (r.type === "值班") prevZhibanByDate[ds] = r.emp;
+    });
     const plan = SC.planDutyV2({
         year, month, todayStr,
         people: allEmployees.map((e) => ({ name: e.name, hire: e.hire, useAvg: avgTargets.includes(e.name) })),
-        offByDate, zhibanByDate, noRest, fixedByDate: manualByDate,
+        offByDate, zhibanByDate, prevCleanByDate, prevZhibanByDate, noRest, fixedByDate: manualByDate,
         prevDayCounts: SC.dutyV2PrevPoints(SC.nextPrevPointsInput(o.raw), prevYear, prevMonth),
         rand: o.rand,
     });
@@ -526,7 +642,8 @@ SC.nextPlanZhiban = (o) => {
     const { year, month, todayStr, employees } = o;
     const noRest = o.noRest || {};
     const only = o.only || "";
-    const recs = SC.nextParse(o.raw).filter((r) => SC.nextInMonth(r, year, month));
+    const allRecs = SC.nextParse(o.raw);
+    const recs = allRecs.filter((r) => SC.nextInMonth(r, year, month));
     // o.eligible／o.blockedByDate：人事異動預約分段後的候選與「這天的身分不能值班」（SC.pcMonthPlan）
     const eligible = o.eligible || SC.nextZhibanEligible(employees, year, month, o.poolNames);
     const blockedByDate = o.blockedByDate || {};
@@ -551,6 +668,25 @@ SC.nextPlanZhiban = (o) => {
         zLocked[ds] = { name: r.emp, missed: SC.nextDutyState(r.isAuto) !== "ok" };
     });
 
+    // 2026-12-02 打掃日（含上月最後幾天、下月前幾天）與已定的值班：夫妻打掃＋值班合起來不同天不相鄰、同人值班日前後 1 天不排他打掃
+    const normDs = (r) => SC.fmtDate(..._nextYMD(r.date));
+    const cleanBy = {};
+    allRecs.forEach((r) => { if (r.type === "值日" && /^[1-4]F$/.test(r.note)) (cleanBy[normDs(r)] ||= new Set()).add(r.emp); });
+    const dutyDay = {}; // ds -> name：上月／下月的值班、鎖定的值班（「補上」單日時其餘日子都算已定），排的過程再加上新排的
+    allRecs.forEach((r) => { if (r.type === "值班" && !SC.nextInMonth(r, year, month)) dutyDay[normDs(r)] = r.emp; });
+    Object.entries(zLocked).forEach(([ds, lk]) => { if (lk && lk.name) dutyDay[ds] = lk.name; });
+    const warnings = [];
+    const cleanOn = (n, ds) => !!(cleanBy[ds] && cleanBy[ds].has(n));
+    // 擋：前後 1 天有他的打掃或值班；夫妻另一半同天或前後 1 天有打掃或值班。回傳原因（空字串＝可以排）
+    const blockWhy = (n, ds) => {
+        if (SC.DUTY_EXTRA_RULES === false) return "";
+        if ([-1, 1].some((k) => cleanOn(n, SC.dsShift(ds, k)) || dutyDay[SC.dsShift(ds, k)] === n)) return "前後一天有他自己的打掃或值班";
+        if (SC.dutyPartnersOf(n).some((m) => [-1, 0, 1].some((k) => { const q = SC.dsShift(ds, k); return cleanOn(m, q) || dutyDay[q] === m; }))) return "夫妻另一半同一天或前後一天有打掃或值班";
+        return "";
+    };
+    // 懲罰（只在次數、倒垃圾以外打平時才分高下，不破壞次數平均）：前後 2 天有他的打掃、同一天有他的打掃、前後 2 天有他自己的值班（值班隔不到 3 天）
+    const nearPen = (n, ds) => SC.DUTY_EXTRA_RULES === false ? 0 : [-2, -1, 0, 1, 2].reduce((s, k) => s + ((k !== -1 && k !== 1 && cleanOn(n, SC.dsShift(ds, k))) ? 1 : 0) + ((k === -2 || k === 2) && dutyDay[SC.dsShift(ds, k)] === n ? 1 : 0), 0);
+
     // 當月所有不是值班／值日／禁休的紀錄＝當天不能值班的人（對照舊頁的 leaves 狀態）；上休傍晚還在，可以值班
     const onLeaveByDate = {};
     recs.forEach((r) => {
@@ -573,6 +709,7 @@ SC.nextPlanZhiban = (o) => {
                 if (zIsV2 && !lk.missed && SC.isTrashCollectionDay(year, month, day)) zTrash[lk.name] = (zTrash[lk.name] || 0) + 1;
             }
             lastPick = lk ? lk.name : "";
+            if (lk && lk.name) dutyDay[dateStr] = lk.name;
             continue;
         }
         const onLeave = new Set(onLeaveByDate[dateStr] || []);
@@ -580,15 +717,24 @@ SC.nextPlanZhiban = (o) => {
         const dowZ = new Date(year, month - 1, day).getDay();
         const weekdayOnly = (e) => (dowZ === 0 || dowZ === 6) && SC.DUTY_WEEKDAY_ONLY_NAMES.includes(e.name);
         const isTrashDayZ = SC.isTrashCollectionDay(year, month, day);
-        const sortFn = SC.zhibanCompare(zCount, zTrash, isTrashDayZ, zIsV2);
+        const baseSort = SC.zhibanCompare(zCount, zTrash, isTrashDayZ, zIsV2);
+        const sortFn = (a, b) => ((zCount[a.name] || 0) - (zCount[b.name] || 0)) || (nearPen(a.name, dateStr) - nearPen(b.name, dateStr)) || baseSort(a, b);
         const isBirthdayToday = (emp) => SC.isBirthday(emp, month, day);
         const blocked = blockedByDate[dateStr];
         const okToday = eligible.filter((e) => !(blocked && blocked.has(e.name)));
-        const cands = okToday.filter((e) => e.name !== lastPick && !onLeave.has(e.name) && !isBirthdayToday(e) && !weekdayOnly(e)).sort(sortFn);
-        const pool = cands.length > 0 ? cands : okToday.filter((e) => !onLeave.has(e.name) && !isBirthdayToday(e) && !weekdayOnly(e)).sort(sortFn);
+        const mkPool = (list) => {
+            const c = list.filter((e) => e.name !== lastPick && !onLeave.has(e.name) && !isBirthdayToday(e) && !weekdayOnly(e)).sort(sortFn);
+            return c.length > 0 ? c : list.filter((e) => !onLeave.has(e.name) && !isBirthdayToday(e) && !weekdayOnly(e)).sort(sortFn);
+        };
+        // 先排除會撞到夫妻／自己打掃值班的人；全部都撞才放寬（並在 warnings 說）
+        let pool = mkPool(okToday.filter((e) => !blockWhy(e.name, dateStr)));
+        let relaxedWhy = "";
+        if (pool.length === 0) { pool = mkPool(okToday); if (pool.length) relaxedWhy = blockWhy(pool[0].name, dateStr); }
         const final = pool.length > 0 ? pool : okToday.filter((e) => !weekdayOnly(e)).map((e) => ({ name: e.name })).sort(sortFn);
         if (final.length === 0) { lastPick = ""; continue; }
         const chosen = final[0].name;
+        if (relaxedWhy) warnings.push(`${month}/${day} 值班排 ${chosen}：${relaxedWhy}，這天找不到更好的人`);
+        dutyDay[dateStr] = chosen;
         zCount[chosen] = (zCount[chosen] || 0) + 1;
         if (zIsV2 && isTrashDayZ) zTrash[chosen] = (zTrash[chosen] || 0) + 1;
         lastPick = chosen;
@@ -599,7 +745,7 @@ SC.nextPlanZhiban = (o) => {
         [F.EMP]: empName, [F.DATE]: dateStr, [F.YEAR]: String(year), [F.MONTH]: String(month),
         [F.TYPE]: "值班", [F.DEPT]: "系統預排值班",
     }));
-    return { toDelete, creates, newZhiban };
+    return { toDelete, creates, newZhiban, warnings };
 };
 
 // ── 預排見紅休（2026-11-25 補回：新版 10/31 上線時漏搬舊版「一鍵預排見紅休」，12 月五位正職紅日全空）──
