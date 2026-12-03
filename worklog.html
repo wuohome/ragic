@@ -501,7 +501,7 @@ function render(){
       html+=`<div class="core" style="left:${x(s)+2}px;width:${x(e)-x(s)-4}px"></div>`;
       if(own)html+=`<button class="gap" data-s="${s}" data-e="${e}" style="left:${x(s)+2}px;width:${x(e)-x(s)-4}px">${e-s>=45?"＋ 寫":"＋"}</button>`;
     });
-    const blk=(r,L,W)=>{const tag=own?"button":"div", idx=own?REFS.push({n,r})-1:-1; // 別人的方塊只顯示、不能點
+    const blk=(r,L,W)=>{const can=own&&r.raw.source!=="timetree", tag=can?"button":"div", idx=can?REFS.push({n,r})-1:-1; // 別人的方塊、行事曆帶入的方塊只顯示、不能點
       return `<${tag} class="blk ${r.kind} ${cl.has(r.id)?"clash":""} ${W<64?"xs":W<110?"sm":""}" data-i="${idx}" style="left:${L+1}px;width:${Math.max(W-2,18)}px" title="${fmt(r.s)}–${fmt(r.e)} ${esc(r.cat)} ${esc(r.place)} ${esc(r.hint)}">
         <span class="t">${esc(r.cat)}</span><span class="p">${esc(r.missing?r.hint:r.place)}</span><span class="tm">${fmt(r.s)}–${fmt(r.e)}</span></${tag}>`};
     list.forEach(r=>html+=blk(r,x(r.s),x(r.e)-x(r.s)));
