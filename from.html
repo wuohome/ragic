@@ -1039,7 +1039,10 @@ ${furnitureText}
 ${bizText}
 預算：${budgetText}`;
 
-        return final;
+        const noteEl = document.querySelector('textarea[name="1000648"]');
+        const noteText = noteEl ? noteEl.value.trim() : "";
+
+        return noteText ? `${final}\n\n備註：${noteText}` : final;
     }
 
 
