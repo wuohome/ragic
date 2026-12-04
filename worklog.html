@@ -153,6 +153,13 @@ input[type=text]{font:inherit;padding:10px;border-radius:8px;border:1px solid va
 .board>.msg{contain:inline-size} /* 2026-11-12：手機上長句把登入框撐出螢幕、右半被切；不讓訊息框的字決定看板寬度 */
 .privwarn{margin:14px 0 0;padding:10px 12px;border-radius:10px;background:rgba(217,119,6,.14);border:1px solid rgba(217,119,6,.45);color:var(--ink);font-size:14px;text-align:left}
 .privtip{margin:12px 0 0;font-size:12px}
+.pwform{margin:16px auto 0;padding-top:14px;border-top:1px solid var(--line);max-width:320px;text-align:left}
+.pwform input{display:block;box-sizing:border-box;width:100%;margin:0 0 8px;font:inherit;font-size:16px;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)} /* 16px：iPhone 點輸入框不會自動放大 */
+.pwform .btn{display:block;width:100%}
+.pwform p{margin:0 0 10px;font-size:13px;text-align:center}
+.pwform .pwmsg{min-height:20px;margin:8px 0 0;color:var(--warn)}
+.pwform .pwhint{margin:6px 0 0;font-size:12px}
+.pwform a{color:inherit}
 .warnbox.err{background:var(--warn-soft);color:var(--warn);font-weight:700}
 .btn:disabled{opacity:.6;cursor:default}
 
@@ -188,7 +195,7 @@ input[type=text]{font:inherit;padding:10px;border-radius:8px;border:1px solid va
       <li><b>兩種填法</b>：右上角的按鈕可以在「格子填寫」（點時間格）和「清單填寫」（跟以前的我的日誌一樣，一筆一筆填）之間隨時切換，存進去的資料完全一樣，大家看到的也一樣。系統會記住你上次用哪一種，下次打開就是那種。</li>
       <li><b>日期</b>：只能寫今天和明天，過去的日子不能再改。</li>
       <li><b>休假</b>：排班表有排休、特休、請假的人，會自動放在最下面，不用寫。</li>
-      <li><b>誰看得到</b>：同仁和主管用自己的專屬連結打開，或直接用公司登記的 Google 帳號登入，都看得到大家的行程。</li>
+      <li><b>誰看得到</b>：同仁和主管用自己的專屬連結打開，或直接用公司登記的 Google 帳號、Ragic 的 Email＋密碼登入，都看得到大家的行程。</li>
       <li><button type="button" class="helpbtn" id="tourBtn" style="padding:0">再看一次操作教學</button></li>
       <li><a href="guide/worklog-staff.html" target="_blank" rel="noopener">完整說明</a>（主管看<a href="guide/worklog-admin.html" target="_blank" rel="noopener">這份</a>）</li>
     </ul>
@@ -403,22 +410,32 @@ function showGate(){
   const k=STATE.kind;
   const head={out:"請先登入",badlink:"這個連結已失效",expired:"登入已過期",denied:"此帳號尚未獲得授權",fail:"登入沒成功"}[k];
   const text={
-    out:"每日工作行程僅供窩的家同仁使用，請用公司登記的 Google 帳號登入。",
-    badlink:"請改用公司登記的 Google 帳號登入，不需要連結。",
+    out:"每日工作行程僅供窩的家同仁使用，請用公司登記的 Google 帳號登入，或在下面用 Ragic 的 Email＋密碼登入。",
+    badlink:"請改用公司登記的 Google 帳號，或下面用 Ragic 的 Email＋密碼登入，不需要連結。",
     expired:"請重新登入一次。",
     fail:"暫時連不上登入服務，請再按一次登入。",
-    denied:`目前登入的是 ${STATE.email||""}，不在使用名單內。如果你是窩的家同仁，請聯絡管理部確認 Google 帳號與部門設定。`}[k];
+    denied:`目前登入的是 ${STATE.email||""}，不在使用名單內。沒有公司登記的 Google 帳號，可以在下面用 Ragic 的 Email＋密碼登入；還是不行，請聯絡管理部確認人事資料的 Email 與部門設定。`}[k];
+  const typed=$("gateEmail")?$("gateEmail").value:""; // 重畫登入畫面時，打到一半的 Email 不洗掉
+  const inLine=/Line\//i.test(navigator.userAgent); // LINE 內建瀏覽器擋 Google 登入，帳密那組照常能用
+  const pwForm=`<form class="pwform" id="gatePwForm"><p>${inLine?"在 LINE 裡 Google 登入會被擋，請用 Ragic 的帳號密碼登入":"沒有 Google 帳號？用 Ragic 的帳號密碼登入"}</p>`+
+    `<input id="gateEmail" name="username" type="email" autocomplete="username" inputmode="email" required placeholder="公司登記的 Email">`+
+    `<input id="gatePw" name="password" type="password" autocomplete="current-password" required placeholder="密碼">`+
+    `<button type="submit" class="btn primary" id="gatePwBtn">登入</button>`+
+    `<p class="pwmsg" id="gatePwMsg" role="alert"></p>`+
+    `<p class="pwhint">就是你在 Ragic 看行程、物件、房客用的那組 Email 和密碼。忘記密碼請到 <a href="https://ap15.ragic.com/wuohome" target="_blank" rel="noopener">Ragic 登入畫面</a>按「忘記密碼」。</p></form>`;
   $("board").innerHTML=`<div class="msg" style="grid-column:1/-1"><h2 style="margin:0 0 6px;color:var(--ink);font-size:17px">${esc(head)}</h2><p style="margin:0 0 12px">${esc(text)}</p>`+
-    (k==="denied"?`<button class="btn" id="gateOut">登出，換帳號再試</button>`:`<div id="gsiBtn" style="display:flex;justify-content:center;min-height:44px"></div>`)+
+    (k==="denied"?`<button class="btn" id="gateOut">登出，換帳號再試</button>`:`<div id="gsiBtn" style="display:flex;justify-content:center;min-height:44px"></div>`)+pwForm+
     (k==="denied"?"":PRIV?`<div class="privwarn">⚠️ 你的 Safari 看起來開在「私密瀏覽」，登入不會被記住，每次打開都要重登。<br>請在 Safari 網址列往上滑（或點「…」→「所有分頁」），在下方切到一般分頁，再打開這頁登入一次。</div>`:`<p class="privtip">每次打開都要重新登入？請確認瀏覽器不是開在「私密瀏覽」或「無痕模式」。</p>`)+`</div>`;
   if(k==="denied")$("gateOut").onclick=()=>{clearSession();NOPROMPT=true;if(window.google&&google.accounts)google.accounts.id.disableAutoSelect();STATE={status:"auth",kind:"out"};render()};
   else renderGsi(0);
+  $("gateEmail").value=typed;
+  $("gatePwForm").onsubmit=e=>{e.preventDefault();pwLogin($("gateEmail").value,$("gatePw").value)};
 }
 let REFS=[];
 function render(){
   $("modeBtn").hidden=true;$("listmode").hidden=true;$("teamToggle").hidden=true;$("teamBox").hidden=false;document.querySelector(".controls .seg").hidden=false; // 預設全收；下面確定是清單模式才動
   const base=taipeiDay(day);
-  $("logoutBtn").hidden=!(ID_TOKEN&&!TOKEN); // 登出只給 Google 登入的人（通行碼連結沒有登入態）
+  $("logoutBtn").hidden=!(ID_TOKEN&&!TOKEN); // 登出只給 Google／帳密登入的人（通行碼連結沒有登入態）
   $("dateline").textContent=`${base.m}/${base.d}（${"日一二三四五六"[base.dow]}）`;
   if(STATE.status==="loading"){showMsg("載入中…");return}
   if(STATE.status==="auth"){showGate();return}
@@ -733,6 +750,21 @@ async function exchange(idToken){ // Google ID token → 看板 session
   if(r.status===200&&r.json&&r.json.session){ID_TOKEN=r.json.session;SESS_EMAIL=email;saveSess(ID_TOKEN,email);load();return}
   if(r.status===403&&r.json&&(r.json.error==="not_whitelisted"||r.json.error==="email_unverified")){STATE={status:"auth",kind:"denied",email};render();return}
   STATE={status:"auth",kind:"fail"};render();
+}
+async function pwLogin(email,password){ // Email＋密碼 → 看板 session（2026-12-04；規則同排班頁：Ragic 密碼或自設密碼，錯 5 次鎖 15 分鐘）
+  const msg=$("gatePwMsg"),btn=$("gatePwBtn");
+  email=String(email||"").trim().toLowerCase();
+  if(!email||!password){msg.textContent="請填 Email 和密碼";return}
+  if(EXCHANGING)return;EXCHANGING=true;TOKEN=""; // 失效的舊連結不要跟著帶出去
+  msg.textContent="";btn.disabled=true;btn.textContent="登入中…";
+  const r=await api("worklogPasswordLogin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password})});
+  EXCHANGING=false;
+  if(r.status===200&&r.json&&r.json.session){ID_TOKEN=r.json.session;SESS_EMAIL=email;saveSess(ID_TOKEN,email);load();return}
+  if(r.status===403&&r.json&&r.json.error==="not_whitelisted"){STATE={status:"auth",kind:"denied",email};render();return}
+  btn.disabled=false;btn.textContent="登入";
+  msg.textContent=r.status===429?`錯太多次，請 ${(r.json&&r.json.retryAfterMin)||15} 分鐘後再試，或改用 Google 登入。`:
+    r.status===401?"Email 或密碼不對。請用你登入 Ragic 的那組；忘記密碼請到 Ragic 登入畫面按「忘記密碼」。":
+    r.status===0?"連不上伺服器，請確認網路後再試。":"登入沒有成功，請再試一次。";
 }
 function onCred(resp){
   const idToken=resp&&resp.credential;if(!idToken||ID_TOKEN)return; // 已有 session 就忽略（Google 的自動回呼不必處理）
