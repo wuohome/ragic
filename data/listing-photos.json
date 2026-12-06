@@ -1,6 +1,20 @@
 {
- "generatedAt": "2026-12-05T08:32:17+08:00",
+ "generatedAt": "2026-12-06T08:32:31+08:00",
  "listings": {
+  "14": [
+   "https://img1.591.com.tw/house/2026/03/06/177280305351258303.jpg",
+   "https://img1.591.com.tw/house/2026/03/06/177280307453620303.jpg",
+   "https://img1.591.com.tw/house/2026/03/06/177280311548402708.jpg",
+   "https://img1.591.com.tw/house/2025/07/30/175381002444081007.jpg",
+   "https://img1.591.com.tw/house/2025/07/30/175381002448160606.jpg",
+   "https://img1.591.com.tw/house/2025/07/30/175381002475760002.jpg",
+   "https://img1.591.com.tw/house/2025/07/30/175381002501726408.jpg",
+   "https://img1.591.com.tw/house/2025/07/30/175381002477463700.jpg",
+   "https://img1.591.com.tw/house/2025/07/30/175381002447949301.jpg",
+   "https://img1.591.com.tw/house/2026/03/06/177280311531172108.jpg",
+   "https://img1.591.com.tw/house/2026/03/06/177280311528492003.jpg",
+   "https://img1.591.com.tw/house/2025/07/30/175381002477755203.jpg"
+  ],
   "19": [
    "https://img1.591.com.tw/house/2026/01/22/176905314717013002.jpg",
    "https://img1.591.com.tw/house/2025/10/02/175941605686551500.jpg",
@@ -55,7 +69,7 @@
    "https://img1.591.com.tw/house/2026/11/10/179429220516073407.jpg",
    "https://img1.591.com.tw/house/2026/11/10/179429220535823401.jpg",
    "https://img1.591.com.tw/house/2026/11/10/179429220476279804.jpg",
-   "https://img2.591.com.tw/house/2026/11/10/179429220473177509.jpg"
+   "https://img2.591.com.tw/house/2026/11/10/179429220493323508.jpg"
   ],
   "635": [
    "https://img1.591.com.tw/house/2026/09/21/178998712586986507.jpg",
@@ -407,6 +421,34 @@
    "https://img1.591.com.tw/house/2026/12/01/179611948304804909.jpg",
    "https://img1.591.com.tw/house/2026/12/01/179611948346586809.jpg"
   ],
+  "765": [
+   "https://img1.591.com.tw/house/2026/12/04/179636802588913306.jpg",
+   "https://img1.591.com.tw/house/2026/12/04/179636794109074304.jpg",
+   "https://img1.591.com.tw/house/2026/12/04/179636794111495700.jpg",
+   "https://img1.591.com.tw/house/2026/12/04/179636795621755301.jpg",
+   "https://img1.591.com.tw/house/2026/12/04/179636796668912005.jpg",
+   "https://img1.591.com.tw/house/2026/12/04/179636802583453006.jpg",
+   "https://img1.591.com.tw/house/2026/12/04/179636803283932309.jpg",
+   "https://img1.591.com.tw/house/2026/12/04/179636805284911501.jpg",
+   "https://img1.591.com.tw/house/2026/12/04/179636979222586905.jpg",
+   "https://img1.591.com.tw/house/2026/12/04/179636806082905901.jpg",
+   "https://img1.591.com.tw/house/2026/12/04/179636806751818103.jpg",
+   "https://img1.591.com.tw/house/2026/12/04/179636807217915609.jpg"
+  ],
+  "766": [
+   "https://img1.591.com.tw/house/2026/12/04/179637397504904000.jpg",
+   "https://img1.591.com.tw/house/2026/12/04/179637397500747402.jpg",
+   "https://img1.591.com.tw/house/2026/12/04/179637397505770508.jpg",
+   "https://img1.591.com.tw/house/2026/12/04/179637397497397609.jpg",
+   "https://img1.591.com.tw/house/2026/12/04/179637397511415104.jpg",
+   "https://img1.591.com.tw/house/2026/12/04/179637397533235202.jpg",
+   "https://img1.591.com.tw/house/2026/12/04/179637397531109302.jpg",
+   "https://img1.591.com.tw/house/2026/12/04/179637397499413202.jpg",
+   "https://img1.591.com.tw/house/2026/12/04/179637397537062501.jpg",
+   "https://img1.591.com.tw/house/2026/12/04/179637397587552705.jpg",
+   "https://img2.591.com.tw/house/2026/12/04/179637397504904000.jpg",
+   "https://img2.591.com.tw/house/2026/12/04/179637397500747402.jpg"
+  ],
   "767": [
    "https://img1.591.com.tw/house/2026/12/04/179639929225001802.jpg",
    "https://img1.591.com.tw/house/2026/12/04/179639868997411109.jpg",
@@ -423,6 +465,11 @@
   ]
  },
  "provenance": {
+  "14": {
+   "houseId": "22463711",
+   "how": "match",
+   "why": "三重區大榮街／租金 9500／坪數吻合"
+  },
   "19": {
    "houseId": "22318909",
    "how": "match",
@@ -565,6 +612,16 @@
   },
   "761": {
    "houseId": "22438952",
+   "how": "link",
+   "why": "Ragic 連結欄直接指到這則現役廣告"
+  },
+  "765": {
+   "houseId": "22457939",
+   "how": "match",
+   "why": "板橋區莊敬路／6 樓／租金 66000／格局 4房2廳2衛／業務吻合"
+  },
+  "766": {
+   "houseId": "22458933",
    "how": "link",
    "why": "Ragic 連結欄直接指到這則現役廣告"
   },
