@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-06T08:32:31+08:00",
+ "generatedAt": "2026-12-07T08:32:27+08:00",
  "listings": {
   "14": [
    "https://img1.591.com.tw/house/2026/03/06/177280305351258303.jpg",
@@ -447,21 +447,7 @@
    "https://img1.591.com.tw/house/2026/12/04/179637397537062501.jpg",
    "https://img1.591.com.tw/house/2026/12/04/179637397587552705.jpg",
    "https://img2.591.com.tw/house/2026/12/04/179637397504904000.jpg",
-   "https://img2.591.com.tw/house/2026/12/04/179637397500747402.jpg"
-  ],
-  "767": [
-   "https://img1.591.com.tw/house/2026/12/04/179639929225001802.jpg",
-   "https://img1.591.com.tw/house/2026/12/04/179639868997411109.jpg",
-   "https://img1.591.com.tw/house/2026/12/04/179639867438224103.jpg",
-   "https://img1.591.com.tw/house/2026/12/04/179639872347704605.jpg",
-   "https://img1.591.com.tw/house/2026/12/04/179639873295726801.jpg",
-   "https://img1.591.com.tw/house/2026/12/04/179639874794806009.jpg",
-   "https://img1.591.com.tw/house/2026/12/04/179639875637029209.jpg",
-   "https://img1.591.com.tw/house/2026/12/04/179639876830911801.jpg",
-   "https://img1.591.com.tw/house/2026/12/04/179639877427234801.jpg",
-   "https://img1.591.com.tw/house/2026/12/04/179639880670934902.jpg",
-   "https://img1.591.com.tw/house/2026/12/04/179639881073312603.jpg",
-   "https://img1.591.com.tw/house/2026/12/04/179639882105047309.jpg"
+   "https://img2.591.com.tw/house/2026/12/04/179637397505770508.jpg"
   ]
  },
  "provenance": {
@@ -624,11 +610,6 @@
    "houseId": "22458933",
    "how": "link",
    "why": "Ragic 連結欄直接指到這則現役廣告"
-  },
-  "767": {
-   "houseId": "22461109",
-   "how": "match",
-   "why": "板橋區環河西路四段／4 樓／格局 3房2廳2衛"
   }
  },
  "source": "591-own-ads",
