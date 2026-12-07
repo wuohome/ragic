@@ -43,6 +43,12 @@ h1 small{font-size:15px;font-weight:500;color:var(--muted);margin-left:8px}
 .seg{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px}
 .seg button{border:0;background:transparent;color:var(--muted);font:inherit;font-weight:500;padding:5px 16px;border-radius:999px;cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+.datenav{display:inline-flex;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px}
+.datenav button{border:0;background:transparent;color:var(--ink);font:inherit;font-weight:500;padding:5px 12px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.datenav button:disabled{color:var(--muted);opacity:.45;cursor:default}
+.datenav .pick{position:relative;font-weight:700;padding:5px 12px;border-inline:1px solid var(--line);white-space:nowrap;cursor:pointer}
+.datenav .pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
+.datenav .pick:focus-within{outline:2px solid var(--accent);outline-offset:1px;border-radius:6px}
 label.me{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:14px}
 select{font:inherit;padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
 
@@ -175,6 +181,11 @@ input[type=text]{font:inherit;padding:10px;border-radius:8px;border:1px solid va
   <header>
     <h1>每日工作行程<small id="dateline"></small></h1>
     <div class="controls">
+      <div class="datenav" id="dateNav" role="group" aria-label="換日期" hidden>
+        <button id="prevDay" type="button" aria-label="前一天">‹ 前一天</button>
+        <label class="pick" title="點一下挑日期"><span id="pickLabel"></span> ▾<input type="date" id="pickDate" aria-label="挑日期"></label>
+        <button id="nextDay" type="button" aria-label="後一天">後一天 ›</button>
+      </div>
       <div class="seg" role="group" aria-label="日期">
         <button id="d0" aria-pressed="true">今天</button>
         <button id="d1" aria-pressed="false">明天</button>
@@ -193,7 +204,7 @@ input[type=text]{font:inherit;padding:10px;border-radius:8px;border:1px solid va
       <li><b>一定要寫的</b>：選「其他」要寫一句做什麼；選「外出」要寫地點。沒寫就存不了，框裡會用一句話告訴你少了什麼。</li>
       <li><b>改</b>：點自己的方塊就能改時間、項目、地點。自己那排在最上面，下面其他同仁的只能看、不能點。</li>
       <li><b>兩種填法</b>：右上角的按鈕可以在「格子填寫」（點時間格）和「清單填寫」（跟以前的我的日誌一樣，一筆一筆填）之間隨時切換，存進去的資料完全一樣，大家看到的也一樣。系統會記住你上次用哪一種，下次打開就是那種。</li>
-      <li><b>日期</b>：只能寫今天和明天，過去的日子不能再改。</li>
+      <li><b>日期</b>：只能寫今天和明天，過去的日子不能再改。想看前幾天，按上面的「‹ 前一天」，或點中間的日期直接挑（最多往回看 90 天，只能看）。</li>
       <li><b>休假</b>：排班表有排休、特休、請假的人，會自動放在最下面，不用寫。</li>
       <li><b>誰看得到</b>：同仁和主管用自己的專屬連結打開，或直接用公司登記的 Google 帳號、Ragic 的 Email＋密碼登入，都看得到大家的行程。</li>
       <li><button type="button" class="helpbtn" id="tourBtn" style="padding:0">再看一次操作教學</button></li>
@@ -287,6 +298,7 @@ const PM_KEY=()=>"wuohome_worklog_pmode_v1:"+((VIEWER&&VIEWER.name)||"");
 const pmodeGet=()=>{try{const v=localStorage.getItem(PM_KEY());return v==="list"||v==="board"?v:null}catch{return null}}; // ponytail-debt: 讀不到就當沒選過，退回伺服器偏好／格子
 const pmodeSet=v=>{try{localStorage.setItem(PM_KEY(),v)}catch{}}; // ponytail-debt: 存不進去（無痕模式）只是下次打開回到預設，不影響使用
 let day=0, focus=null, VIEWER=null, STATE={status:"loading",data:null}, reqId=0, lastLoad=0, scrolled=false;
+const MIN_DAY=-90, MAX_DAY=1; // 看板能看的範圍：往回 90 天（Worker 的行事曆每日留存 100 天）到明天；day<0＝過去，只能看
 let BOARD_DATE=""; // 目前看板資料是哪一天的（YYYY-MM-DD）；存檔一律寫這一天，頁面開過午夜不會把『昨天的看板』存成今天
 const $=id=>document.getElementById(id);
 
@@ -383,7 +395,7 @@ async function load(quiet){ // quiet：不閃「載入中」（清單模式整�
   }else STATE={status:"error",code:r.status};
   render();
 }
-function setDay(x){day=x;$("d0").setAttribute("aria-pressed",x===0);$("d1").setAttribute("aria-pressed",x===1);focus=null;scrolled=false;closeSheet();load()}
+function setDay(x){if(!Number.isInteger(x)||x<MIN_DAY||x>MAX_DAY)return;day=x;$("d0").setAttribute("aria-pressed",x===0);$("d1").setAttribute("aria-pressed",x===1);focus=null;scrolled=false;closeSheet();load()}
 
 // ---------- 計算 ----------
 function coreMinutes(list){
@@ -436,7 +448,11 @@ function render(){
   $("modeBtn").hidden=true;$("listmode").hidden=true;$("teamToggle").hidden=true;$("teamBox").hidden=false;document.querySelector(".controls .seg").hidden=false; // 預設全收；下面確定是清單模式才動
   const base=taipeiDay(day);
   $("logoutBtn").hidden=!(ID_TOKEN&&!TOKEN); // 登出只給 Google／帳密登入的人（通行碼連結沒有登入態）
-  $("dateline").textContent=`${base.m}/${base.d}（${"日一二三四五六"[base.dow]}）`;
+  const dateText=`${base.m}/${base.d}（${"日一二三四五六"[base.dow]}）`, past=day<0;
+  $("dateline").textContent=dateText;
+  $("dateNav").hidden=STATE.status==="auth";$("pickLabel").textContent=dateText;
+  $("pickDate").min=dateStr(MIN_DAY);$("pickDate").max=dateStr(MAX_DAY);$("pickDate").value=dateStr(day);
+  $("prevDay").disabled=day<=MIN_DAY;$("nextDay").disabled=day>=MAX_DAY;
   if(STATE.status==="loading"){showMsg("載入中…");return}
   if(STATE.status==="auth"){showGate();return}
   if(STATE.status==="error"){showMsg(STATE.code===404?"這個連結已失效或不存在，請向管理者重新取得連結。":"暫時讀不到行程，請確認網路後重新整理頁面。");return}
@@ -451,14 +467,14 @@ function render(){
   working.sort((a,b)=>(b===me)-(a===me)||perfRank(b)-perfRank(a)||coreMinutes(D.get(b))-coreMinutes(D.get(a))); // Joan 2026-10-20：照平均每月業績由高到低排（自己那排仍固定最上方便填寫）；沒業績資料的照填寫多寡排在後面
   resting.sort((a,b)=>perfRank(b.name)-perfRank(a.name));
   const ro=new Set(data.members.filter(m=>m.source).map(m=>m.name)); // 行事曆帶入的成員：唯讀、不列入催填統計
-  const canWrite=working.includes(me)&&!ro.has(me);
+  const canWrite=!past&&working.includes(me)&&!ro.has(me); // 過去的日子只能看（Worker 也會擋 date_locked_past）
   const isToday=day===0, NOW=nowMin();
   // 看得到看板的人都有切換鈕；能寫的人用伺服器記的偏好，不能寫的人切到清單＝預覽（偏好只存本機）。清單畫面檔案沒載到就退回看板
   if(PMODE===undefined)PMODE=pmodeGet();
   CAN_WRITE=canWrite;EFF=canWrite?MODE:(PMODE||MODE);
   try{localStorage.setItem("wl_last_mode",EFF)}catch{} // ponytail-debt: 記不住只是下次打開不會先載清單樣式，照樣能用
-  const LM=EFF==="list"&&!!window.WLList;
-  $("modeBtn").hidden=!window.WLList;$("modeBtn").textContent=LM?"換成格子填寫":"換成清單填寫";
+  const LM=!past&&EFF==="list"&&!!window.WLList; // 清單是填寫用的畫面；看過去日期一律用格子
+  $("modeBtn").hidden=past||!window.WLList;$("modeBtn").textContent=LM?"換成格子填寫":"換成清單填寫";
   if(LM){document.querySelector(".controls .seg").hidden=true; // 清單畫面自己有日期切換
     LDEPS.readOnly=!canWrite;
     LDEPS.readOnlyReason=canWrite?"":ro.has(me)?"你這一排是從你的行事曆（TimeTree）自動帶入的，不能在這裡填。":me&&data.members.some(m=>m.name===me)?"你今天排休，不能填。":(VIEWER&&VIEWER.role==="manager"?"你是主管身分（不在同仁名單上），沒有自己那一排可以填。":"你今天不在名單上（人事表要是租賃部・在職・承攬），不能填；有問題請跟主管說。");
@@ -481,24 +497,24 @@ function render(){
   board.style.setProperty("--trackw",trackW+"px");board.style.setProperty("--hw",H+"px");
   board.style.setProperty("--namew",namew+"px");board.style.setProperty("--gx",(preW%H)+"px");
   const nowX=NOW<MID[0]&&!early?preW/2:NOW>MID[1]&&!late?preW+10*H+postW/2:x(NOW);
-  $("rangeNote").textContent=`「~09:00前」「19:00~後」兩段會照當天最早出門、最晚回來的行程自動拉長`+(early||late?`（${day?"明天":"今天"}${early?fmt(minS)+" 就有人出門":""}${early&&late?"，":""}${late?"到 "+fmt(maxE)+" 還有人在外面":""}）`:"")+`；灰虛線只標 9:00–18:00 還沒填的空檔。`+(canWrite?"":ro.has(me)?"你這一排是從你的行事曆（TimeTree）自動帶入的，這頁只能看。":me&&data.members.some(m=>m.name===me)?"你今天排休，這頁只能看。":(VIEWER&&VIEWER.role==="manager"?"你是主管身分（不在同仁名單上），這頁只能看。":"你今天不在看板名單上（人事表要是租賃部・在職・承攬），這頁只能看；有問題請跟主管說。"));
+  $("rangeNote").textContent=`「~09:00前」「19:00~後」兩段會照當天最早出門、最晚回來的行程自動拉長`+(early||late?`（${past?"那天":day?"明天":"今天"}${early?fmt(minS)+" 就有人出門":""}${early&&late?"，":""}${late?"到 "+fmt(maxE)+" 還有人在外面":""}）`:"")+`；灰虛線只標 9:00–18:00 還沒填的空檔。`+(canWrite?"":past?"過去的日子只能看，不能改。":ro.has(me)?"你這一排是從你的行事曆（TimeTree）自動帶入的，這頁只能看。":me&&data.members.some(m=>m.name===me)?"你今天排休，這頁只能看。":(VIEWER&&VIEWER.role==="manager"?"你是主管身分（不在同仁名單上），這頁只能看。":"你今天不在看板名單上（人事表要是租賃部・在職・承攬），這頁只能看；有問題請跟主管說。"));
 
   const m=focus??NOW;let o=0,i=0,a=0,u=0,mt=0,q=0;const outN=[],qN=[];
   working.forEach(n=>{const k=at(D.get(n),m);if(!k.length){if(!ro.has(n))u++}else{const kd=k[0].kind;
     if(kd==="out"){o++;outN.push(n)}else if(kd==="away")a++;else if(kd==="meet")mt++;else if(kd==="q"){q++;qN.push(n)}else i++}});
   const zero=working.filter(n=>!ro.has(n)&&!coreMinutes(D.get(n)));
-  const dayWord=day?"明天":"今天";
-  const when=day?`明天 ${fmt(m)} 預計`:(focus==null?`現在 ${fmt(m)}`:fmt(m));
-  $("headline").innerHTML=`<span class="time">${when}</span>
-   <span><span class="n">${i}</span><span class="lbl">店內</span></span>
-   <span><span class="n">${o}</span><span class="lbl">外出</span></span>
-   <span><span class="n">${mt}</span><span class="lbl">開會</span></span>
-   <span><span class="n">${a}</span><span class="lbl">不在崗</span></span>
-   <span><span class="n warnN">${q}</span><span class="lbl">不確定在哪</span></span>
-   <span><span class="n warnN">${u}</span><span class="lbl">沒填</span></span>
-   <span><span class="n">${resting.filter(m=>!isCal(m)).length}</span><span class="lbl">休假</span></span>
-   ${o||q?`<div class="missing">${o?`外出：<b style="color:var(--out)">${outN.map(esc).join("、")}</b>`:""}${o&&q?"　":""}${q?`不確定在哪：<b>${qN.map(esc).join("、")}</b>`:""}</div>`:""}
-   <div class="missing">${zero.length?`${dayWord} 9:00–18:00 一筆都還沒寫：<b>${zero.map(esc).join("、")}</b>`:"有上班的人都已經寫了"}</div>`;
+  const dayWord=past?"那天":day?"明天":"今天";
+  // 過去的日子沒有「現在」：沒點整點就給整天的結果（幾個人有寫、幾個人沒寫），點了整點才看那個時間誰在哪
+  const wholeDay=past&&focus==null;
+  const when=past?(wholeDay?`${dateText}整天`:`${base.m}/${base.d} ${fmt(m)}`):day?`明天 ${fmt(m)} 預計`:(focus==null?`現在 ${fmt(m)}`:fmt(m));
+  const cell=(n,lbl,warn)=>`<span><span class="n${warn?" warnN":""}">${n}</span><span class="lbl">${lbl}</span></span>`;
+  const restN=resting.filter(m=>!isCal(m)).length;
+  $("headline").innerHTML=`<span class="time">${when}</span>`+
+   (wholeDay?cell(working.length-zero.length,"有寫")+cell(zero.length,"沒寫",true)+cell(restN,"休假")
+    :cell(i,"店內")+cell(o,"外出")+cell(mt,"開會")+cell(a,"不在崗")+cell(q,"不確定在哪",true)+cell(u,"沒填",true)+cell(restN,"休假")+
+     (o||q?`<div class="missing">${o?`外出：<b style="color:var(--out)">${outN.map(esc).join("、")}</b>`:""}${o&&q?"　":""}${q?`不確定在哪：<b>${qN.map(esc).join("、")}</b>`:""}</div>`:""))+
+   `<div class="missing">${zero.length?`${dayWord} 9:00–18:00 一筆都${past?"沒":"還沒"}寫：<b>${zero.map(esc).join("、")}</b>`:"有上班的人都已經寫了"}</div>`+
+   (wholeDay?`<div class="missing">點下面時間軸的整點（例如 14:00），看那個時間誰在店內、誰外出。</div>`:"");
 
   REFS=[];
   let html=`<div class="axis name">同仁</div><div class="axis hours" style="width:${trackW}px">`;
@@ -510,7 +526,7 @@ function render(){
     const list=D.get(n), pct=Math.round(coreMinutes(list)/(CORE[1]-CORE[0])*100), cl=clashes(list);
     const k=focus!=null?at(list,focus):[];
     const dim=focus!=null&&k.length&&k[0].kind!=="in"&&k[0].kind!=="q";
-    const mine=n===me, own=mine&&!ro.has(n)&&!LM; // own＝這排我自己能在格子上寫（清單模式改在上面的清單填，格子只看）
+    const mine=n===me, own=mine&&!past&&!ro.has(n)&&!LM; // own＝這排我自己能在格子上寫（清單模式改在上面的清單填，格子只看）
     html+=`<div class="row ${mine?"mine":""} ${dim?"rowdim":""}">
       <div class="cellname"><span>${esc(n)}${mine?`<span class="me">我</span>`:""}</span>${perfLine(n)}<span class="cnt ${!ro.has(n)&&pct<40?"low":""}">${ro.has(n)?esc(calLabel.get(n)||"行事曆"):`9–18 點寫了 ${pct}%`}</span></div>
       <div class="track"><div class="zone" style="left:0;width:${preW}px"></div><div class="zone" style="left:${preW+10*H}px;width:${postW}px"></div>`;
@@ -680,6 +696,9 @@ $("modeBtn").onclick=()=>{
 };
 $("teamToggle").onclick=()=>{TEAM_OPEN=!TEAM_OPEN;scrolled=false;render();if(TEAM_OPEN)load(true)}; // 展開時順便重抓，才看得到別人剛寫的
 $("d0").onclick=()=>setDay(0);$("d1").onclick=()=>setDay(1);
+$("prevDay").onclick=()=>setDay(day-1);$("nextDay").onclick=()=>setDay(day+1);
+$("pickDate").onchange=e=>{const v=e.target.valueAsNumber, t0=Date.parse(dateStr(0)); // 兩個都是 UTC 午夜，相減就是差幾天
+  if(Number.isFinite(v))setDay(Math.max(MIN_DAY,Math.min(MAX_DAY,Math.round((v-t0)/86400000))))};
 $("tourBtn").onclick=()=>{$("help").hidden=true;$("helpBtn").setAttribute("aria-expanded",false);startTour()};
 
 // ---------- 第一次打開的操作教學（同小吳哥工具箱：driver.js 逐步框出畫面區塊）----------
