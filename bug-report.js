@@ -535,6 +535,53 @@ var WH_BUG_SELF = (document.currentScript && document.currentScript.src) || '';
     document.head.appendChild(s);
   }
 
+  // 新式顏色（color-mix 算出來的 color(srgb …)、oklch、lab…）html2canvas 1.4.1 看不懂，碰到一個就整張截圖放棄
+  // （2026-12-08 物件管理網頁頂列用 color-mix，按回報鈕只顯示「截圖失敗」）。
+  // 截圖前在 html2canvas 的複本上把這類顏色換成 rgba；真的頁面不動。
+  var MODERN_COLOR = /\b(?:color|oklch|oklab|lab|lch|hwb)\([^()]*\)/g;
+  var HAS_MODERN_COLOR = /\b(?:color|oklch|oklab|lab|lch|hwb)\(/;
+  var COLOR_PROPS = ['color', 'background-color', 'background-image', 'border-top-color', 'border-right-color',
+    'border-bottom-color', 'border-left-color', 'outline-color', 'box-shadow', 'text-shadow', 'text-decoration-color',
+    'column-rule-color', 'caret-color', 'fill', 'stroke', 'list-style-image', '-webkit-text-stroke-color', '-webkit-text-fill-color'];
+  var colorCtx = null;
+  function toRgba(c) {
+    // 最常見的 color(srgb r g b / a) 直接換算，不失真
+    var m = /^color\(srgb\s+([-\d.e]+)\s+([-\d.e]+)\s+([-\d.e]+)(?:\s*\/\s*([-\d.e]+)(%?))?\)$/.exec(c);
+    if (m) {
+      var ch = function (x) { return Math.max(0, Math.min(255, Math.round(parseFloat(x) * 255))); };
+      var a = m[4] === undefined ? 1 : parseFloat(m[4]) / (m[5] ? 100 : 1);
+      return 'rgba(' + ch(m[1]) + ', ' + ch(m[2]) + ', ' + ch(m[3]) + ', ' + a + ')';
+    }
+    // 其他（oklch、lab…）交給瀏覽器畫一個點再讀回來
+    if (!colorCtx) {
+      var cv = document.createElement('canvas');
+      cv.width = cv.height = 1;
+      colorCtx = cv.getContext('2d', { willReadFrequently: true });
+    }
+    colorCtx.clearRect(0, 0, 1, 1);
+    colorCtx.fillStyle = 'rgba(0, 0, 0, 0)';
+    colorCtx.fillStyle = c;
+    colorCtx.fillRect(0, 0, 1, 1);
+    var d = colorCtx.getImageData(0, 0, 1, 1).data;
+    return 'rgba(' + d[0] + ', ' + d[1] + ', ' + d[2] + ', ' + Math.round(d[3] / 255 * 1000) / 1000 + ')';
+  }
+  function fixModernColors(doc) {
+    try {
+      var view = doc.defaultView || window;
+      var els = doc.querySelectorAll('*');
+      for (var i = 0; i < els.length; i++) {
+        if (!els[i].style) continue;
+        var cs = view.getComputedStyle(els[i]);
+        for (var j = 0; j < COLOR_PROPS.length; j++) {
+          var v = cs.getPropertyValue(COLOR_PROPS[j]);
+          if (v && HAS_MODERN_COLOR.test(v)) {
+            els[i].style.setProperty(COLOR_PROPS[j], v.replace(MODERN_COLOR, toRgba), 'important');
+          }
+        }
+      }
+    } catch (e) { /* 換不了就照原樣截，最差跟以前一樣失敗 */ }
+  }
+
   function takeScreenshot(cb) {
     loadHtml2canvas(function (err) {
       if (err) { cb(null); return; } // graceful: no screenshot
@@ -551,6 +598,7 @@ var WH_BUG_SELF = (document.currentScript && document.currentScript.src) || '';
         ignoreElements: function (el) {
           return el.id === 'wh-bug-report-btn' || el.id === 'wh-mark';
         },
+        onclone: fixModernColors,
       }).then(function (canvas) {
         compressImage(canvas.toDataURL('image/jpeg', 1), 1600, 0.8, function (compressed) {
           cb(compressed);
