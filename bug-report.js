@@ -538,8 +538,26 @@ var WH_BUG_SELF = (document.currentScript && document.currentScript.src) || '';
   // 新式顏色（color-mix 算出來的 color(srgb …)、oklch、lab…）html2canvas 1.4.1 看不懂，碰到一個就整張截圖放棄
   // （2026-12-08 物件管理網頁頂列用 color-mix，按回報鈕只顯示「截圖失敗」）。
   // 截圖前在 html2canvas 的複本上把這類顏色換成 rgba；真的頁面不動。
-  var MODERN_COLOR = /\b(?:color|oklch|oklab|lab|lch|hwb)\([^()]*\)/g;
-  var HAS_MODERN_COLOR = /\b(?:color|oklch|oklab|lab|lch|hwb)\(/;
+  // color-mix 也算：Safari 的計算後樣式可能留著 color-mix(…) 沒算成顏色（2026-12-08 22:00 Safari 回報仍沒附截圖）
+  var MODERN_FN = /\b(?:color-mix|color|oklch|oklab|lab|lch|hwb)\(/g;
+  var HAS_MODERN_COLOR = /\b(?:color-mix|color|oklch|oklab|lab|lch|hwb)\(/;
+  // 把值裡每一段新式顏色換成 rgba。color-mix 裡面還有括號，所以數括號找結尾，不用單一正規式
+  function replaceModern(v) {
+    var out = '', i = 0, m;
+    MODERN_FN.lastIndex = 0;
+    while ((m = MODERN_FN.exec(v))) {
+      var depth = 0, j = m.index + m[0].length - 1;
+      for (; j < v.length; j++) {
+        if (v[j] === '(') depth++;
+        else if (v[j] === ')' && --depth === 0) break;
+      }
+      if (j >= v.length) break;
+      out += v.slice(i, m.index) + toRgba(v.slice(m.index, j + 1));
+      i = j + 1;
+      MODERN_FN.lastIndex = i;
+    }
+    return out + v.slice(i);
+  }
   var COLOR_PROPS = ['color', 'background-color', 'background-image', 'border-top-color', 'border-right-color',
     'border-bottom-color', 'border-left-color', 'outline-color', 'box-shadow', 'text-shadow', 'text-decoration-color',
     'column-rule-color', 'caret-color', 'fill', 'stroke', 'list-style-image', '-webkit-text-stroke-color', '-webkit-text-fill-color'];
@@ -575,7 +593,7 @@ var WH_BUG_SELF = (document.currentScript && document.currentScript.src) || '';
         for (var j = 0; j < COLOR_PROPS.length; j++) {
           var v = cs.getPropertyValue(COLOR_PROPS[j]);
           if (v && HAS_MODERN_COLOR.test(v)) {
-            els[i].style.setProperty(COLOR_PROPS[j], v.replace(MODERN_COLOR, toRgba), 'important');
+            els[i].style.setProperty(COLOR_PROPS[j], replaceModern(v), 'important');
           }
         }
       }
@@ -588,7 +606,7 @@ var WH_BUG_SELF = (document.currentScript && document.currentScript.src) || '';
       // ponytail-debt: html2canvas 對跨域圖片預設失敗，useCORS:true 嘗試但不保證；
       // 若頁面有跨域圖片截圖會有空白區塊，可接受（仍傳其他部分）。
       // 只截眼前這個畫面：整頁長圖縮小後根本框不到按鈕
-      window.html2canvas(document.body, {
+      var opts = {
         x: window.scrollX, y: window.scrollY, width: window.innerWidth, height: window.innerHeight,
         useCORS: true,
         allowTaint: false,
@@ -599,11 +617,17 @@ var WH_BUG_SELF = (document.currentScript && document.currentScript.src) || '';
           return el.id === 'wh-bug-report-btn' || el.id === 'wh-mark';
         },
         onclone: fixModernColors,
-      }).then(function (canvas) {
+      };
+      var done = function (canvas) {
         compressImage(canvas.toDataURL('image/jpeg', 1), 1600, 0.8, function (compressed) {
           cb(compressed);
         });
-      }).catch(function () { cb(null); });
+      };
+      // 第一次失敗再試一次「交給瀏覽器自己畫」（foreignObject）：不靠 html2canvas 解析樣式，新式 CSS 也畫得出來
+      window.html2canvas(document.body, opts).then(done).catch(function () {
+        opts.foreignObjectRendering = true;
+        window.html2canvas(document.body, opts).then(done).catch(function () { cb(null); });
+      });
     });
   }
 
