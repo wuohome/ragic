@@ -1,0 +1,152 @@
+[
+  {
+    "page": "payment-receipt.html",
+    "old": {
+      "jspdf": "2.5.1",
+      "mime": "application/pdf",
+      "bytes": 127074,
+      "pages": "1",
+      "size": "589.673 x 595.276 pts"
+    },
+    "new": {
+      "jspdf": "4.2.1",
+      "mime": "application/pdf",
+      "bytes": 127074,
+      "pages": "1",
+      "size": "589.673 x 595.276 pts"
+    },
+    "page_count_equal": true,
+    "pages": [
+      {
+        "size": [
+          819,
+          827
+        ],
+        "diff_pixels": 0,
+        "total": 677313,
+        "bbox": null
+      }
+    ],
+    "live_cdn_jspdf": "4.2.1"
+  },
+  {
+    "page": "earnest.html",
+    "old": {
+      "jspdf": "2.5.1",
+      "mime": "application/pdf",
+      "bytes": 227737,
+      "pages": "1",
+      "size": "595.276 x 1067.76 pts"
+    },
+    "new": {
+      "jspdf": "4.2.1",
+      "mime": "application/pdf",
+      "bytes": 227737,
+      "pages": "1",
+      "size": "595.276 x 1067.76 pts"
+    },
+    "page_count_equal": true,
+    "pages": [
+      {
+        "size": [
+          827,
+          1484
+        ],
+        "diff_pixels": 0,
+        "total": 1227268,
+        "bbox": null
+      }
+    ],
+    "live_cdn_jspdf": "4.2.1"
+  },
+  {
+    "page": "earnest-test.html",
+    "old": {
+      "jspdf": "2.5.1",
+      "mime": "application/pdf",
+      "bytes": 156062,
+      "pages": "1",
+      "size": "595.276 x 2058.39 pts"
+    },
+    "new": {
+      "jspdf": "4.2.1",
+      "mime": "application/pdf",
+      "bytes": 156062,
+      "pages": "1",
+      "size": "595.276 x 2058.39 pts"
+    },
+    "page_count_equal": true,
+    "pages": [
+      {
+        "size": [
+          827,
+          2859
+        ],
+        "diff_pixels": 0,
+        "total": 2364393,
+        "bbox": null
+      }
+    ],
+    "live_cdn_jspdf": "4.2.1"
+  },
+  {
+    "page": "service-fee.html",
+    "old": {
+      "jspdf": "2.5.1",
+      "mime": "application/pdf",
+      "bytes": 84555,
+      "pages": "1",
+      "size": "595.276 x 476.687 pts"
+    },
+    "new": {
+      "jspdf": "4.2.1",
+      "mime": "application/pdf",
+      "bytes": 84555,
+      "pages": "1",
+      "size": "595.276 x 476.687 pts"
+    },
+    "page_count_equal": true,
+    "pages": [
+      {
+        "size": [
+          827,
+          663
+        ],
+        "diff_pixels": 0,
+        "total": 548301,
+        "bbox": null
+      }
+    ],
+    "live_cdn_jspdf": "4.2.1"
+  },
+  {
+    "page": "refund.html",
+    "old": {
+      "jspdf": "2.5.1",
+      "mime": "application/pdf",
+      "bytes": 66949,
+      "pages": "1",
+      "size": "595.28 x 841.89 pts (A4)"
+    },
+    "new": {
+      "jspdf": "4.2.1",
+      "mime": "application/pdf",
+      "bytes": 66949,
+      "pages": "1",
+      "size": "595.28 x 841.89 pts (A4)"
+    },
+    "page_count_equal": true,
+    "pages": [
+      {
+        "size": [
+          827,
+          1170
+        ],
+        "diff_pixels": 0,
+        "total": 967590,
+        "bbox": null
+      }
+    ],
+    "live_cdn_jspdf": "4.2.1"
+  }
+]
