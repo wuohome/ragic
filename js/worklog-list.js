@@ -617,7 +617,7 @@
   function ensureTailwind(cb, fail) {
     if (window.tailwind && window.tailwind.__wl) { cb(); return; }
     if (!twLoad) twLoad = new Promise((ok, no) => {
-      const s = document.createElement('script'); s.src = 'https://cdn.tailwindcss.com';
+      const s = document.createElement('script'); s.src = 'https://cdn.tailwindcss.com/3.4.17';
       s.onload = () => { window.tailwind.config = TW_CONFIG; window.tailwind.__wl = true; ok(); };
       s.onerror = () => { twLoad = null; no(); }; document.head.append(s);
     });
