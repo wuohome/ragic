@@ -148,7 +148,10 @@ export function isManager(name) {
 export async function fetchStaffList() {
   const key = 'wuohome_staff_list';
   const cached = sessionStorage.getItem(key);
-  if (cached) return JSON.parse(cached);
+  if (cached) {
+    // 快取壞掉（手動改過、寫到一半）就丟掉重抓，不能讓整個分頁從此登入不了
+    try { return JSON.parse(cached); } catch { sessionStorage.removeItem(key); }
+  }
 
   const raw = await workerGet('listStaff', { limit: '200' });
   const list = [];
@@ -288,26 +291,24 @@ export function renderAddressInput(container, initialAddr = '') {
     distEl.disabled = !city;
   });
 
-  // Parse initial address
-  if (initialAddr) {
-    const { city, dist, street } = splitTwAddress(initialAddr);
-    if (city) {
-      cityEl.value = city;
-      cityEl.dispatchEvent(new Event('change'));
-      distEl.value = dist;
-    }
+  // 把一段完整地址填回三個欄位（初次預填與 setAddress 共用）
+  function fill(addr) {
+    const { city, dist, street } = splitTwAddress(addr);
+    cityEl.value = city;
+    cityEl.dispatchEvent(new Event('change'));
+    distEl.value = dist;
     streetEl.value = street;
   }
+
+  if (initialAddr) fill(initialAddr);
 
   return {
     getAddress() {
       return `${cityEl.value}${distEl.value}${streetEl.value}`.trim();
     },
+    // 原本只改區域變數再觸發 change，三個欄位都不會變；改成真的填進去
     setAddress(addr) {
-      if (addr) {
-        initialAddr = addr;
-        cityEl.dispatchEvent(new Event('change'));
-      }
+      if (addr) fill(addr);
     },
     getCompleteness() {
       return checkAddressCompleteness(this.getAddress());
