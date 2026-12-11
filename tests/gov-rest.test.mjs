@@ -5,13 +5,14 @@ import vm from "node:vm";
 import assert from "node:assert/strict";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { PIN_ROSTER } from "./_roster-fixture.mjs";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (f) => fs.readFileSync(path.join(root, f), "utf8");
 const mkSC = () => {
     const ctx = { console: { log() {}, error() {} }, Math, Date, Object, Set, Array, String, JSON, parseInt, Promise, setTimeout, Error, Number, Map, RegExp };
     vm.createContext(ctx);
-    vm.runInContext(read("schedule-common.js") + "\n;globalThis.SC = SC;", ctx);
+    vm.runInContext(read("schedule-common.js") + "\n;globalThis.SC = SC;" + PIN_ROSTER, ctx);
     vm.runInContext(read("schedule-duty-v2.js"), ctx);
     vm.runInContext(read("schedule-next-core.js"), ctx);
     return ctx.SC;

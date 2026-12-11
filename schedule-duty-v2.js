@@ -122,7 +122,8 @@ SC.dutyV2PrevDayCounts = (records, prevYear, prevMonth) => {
 SC.planDutyV2 = (o) => {
     const { year, month, todayStr } = o;
     // 排除名單的兼職一律不排（即使呼叫端沒先濾掉；辦完離職後從 SC.PARTTIME_DUTY_EXCLUDE 移除即可）
-    const people = o.people.filter(p => !(p.hire === "兼職" && SC.PARTTIME_DUTY_EXCLUDE.includes(p.name)));
+    // SC.NO_DUTY_NAMES（在職但不進辦公室的人）也一律不排
+    const people = o.people.filter(p => !(p.hire === "兼職" && SC.PARTTIME_DUTY_EXCLUDE.includes(p.name)) && !SC.NO_DUTY_NAMES.includes(p.name));
     const offByDate = o.offByDate || {};
     const zhibanByDate = o.zhibanByDate || {};
     const prevCleanByDate = o.prevCleanByDate || {};

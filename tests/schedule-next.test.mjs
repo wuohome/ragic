@@ -8,6 +8,7 @@ import vm from "node:vm";
 import assert from "node:assert/strict";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { PIN_ROSTER } from "./_roster-fixture.mjs";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (f) => fs.readFileSync(path.join(root, f), "utf8").replace(/\r\n/g, "\n");
@@ -40,7 +41,7 @@ const seededMath = (seed) => {
 const mkCtx = (seed, todayStr) => {
     const ctx = { console: { log() {}, error() {} }, Math: seededMath(seed), Date, Object, Set, Array, String, JSON, parseInt, Promise, setTimeout, Error, Number, Map, RegExp };
     vm.createContext(ctx);
-    vm.runInContext(commonSrc + "\n;globalThis.SC = SC;", ctx);
+    vm.runInContext(commonSrc + "\n;globalThis.SC = SC;" + PIN_ROSTER, ctx);
     vm.runInContext(v2Src, ctx);
     vm.runInContext(nextSrc, ctx);
     if (todayStr) ctx.SC.todayStr = () => todayStr;
@@ -435,6 +436,39 @@ test("預排值日：鎖定今天以前、手動紀錄保護、到職日、見�
         assert.equal(f[F.DEPT], "系統預排");
         assert.notEqual(f[F.IS_AUTO], "No");
     });
+});
+
+test("不排打掃名單（NO_DUTY_NAMES）：不排新的、她名下系統預排的空出來重排、手動排的保留；拿掉名單就會排到", () => {
+    // 2026-12-11 瓊安：「花那要回去如果人生了 所以他以後不會再來我們這邊上班」
+    const todayStr = "2026/11/12";
+    const mk = () => {
+        const raw = withoutPlannedDuty(mkRaw());
+        let id = 9000;
+        ["1F", "4F"].forEach((fl) => { raw[String(id++)] = { [F.EMP]: "曾琬容", [F.DATE]: "2026/11/17", [F.TYPE]: "值日", [F.NOTE]: fl, [F.IS_AUTO]: "Yes", [F.DEPT]: "系統預排" }; });
+        ["2F", "3F"].forEach((fl) => { raw[String(id++)] = { [F.EMP]: "曾琬容", [F.DATE]: "2026/11/19", [F.TYPE]: "值日", [F.NOTE]: fl, [F.IS_AUTO]: "No", [F.DEPT]: "手動變更" }; });
+        return raw;
+    };
+    const plan = (seed, noDuty) => {
+        const ctx = mkCtx(seed, todayStr);
+        const SC = ctx.SC;
+        if (noDuty) SC.NO_DUTY_NAMES = ["曾琬容"];
+        const raw = mk();
+        const { allEmployees } = SC.nextBuildEmployees(mkEmpJson(), 2026, 11);
+        const r = SC.nextPlanDuty({ year: 2026, month: 11, todayStr, allEmployees, raw: JSON.parse(JSON.stringify(raw)), noRest: {} });
+        return { raw, r };
+    };
+    for (const seed of [1, 2, 3]) {
+        const { raw, r } = plan(seed, true);
+        assert.ok(!r.creates.some((c) => c[F.EMP] === "曾琬容"), `seed ${seed}：不可再排曾琬容`);
+        const delNames = r.toDelete.map((x) => raw[x.id]);
+        assert.equal(delNames.filter((f) => f[F.EMP] === "曾琬容" && f[F.DATE] === "2026/11/17").length, 2, "系統預排的要空出來");
+        assert.ok(!delNames.some((f) => f[F.EMP] === "曾琬容" && f[F.DATE] === "2026/11/19"), "手動排的保留");
+        const d17 = r.creates.filter((c) => c[F.DATE] === "2026/11/17").map((c) => c[F.NOTE]);
+        assert.ok(["1F", "4F"].every((fl) => d17.includes(fl)), "空出來的 1F、4F 要重排給別人");
+    }
+    // 鑑別力：不在名單時，她 11/17 的系統預排照「排好就不換」保留，不會被刪
+    const off = plan(1, false);
+    assert.ok(!off.r.toDelete.some((x) => off.raw[x.id][F.EMP] === "曾琬容"), "拿掉名單仍刪了她的班，測試沒鑑別力");
 });
 
 // ═════════ 等價：預排值班 ═════════

@@ -8,11 +8,12 @@ import vm from "node:vm";
 import assert from "node:assert/strict";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { PIN_ROSTER } from "./_roster-fixture.mjs";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (f) => fs.readFileSync(f, "utf8").replace(/\r\n/g, "\n");
 const dutyFile = process.env.DUTY_FILE || path.join(root, "schedule-duty-v2.js");
-const code = [read(path.join(root, "schedule-common.js")), read(dutyFile), read(path.join(root, "schedule-next-core.js"))].join("\n") + "\n;globalThis.SC = SC;";
+const code = [read(path.join(root, "schedule-common.js")), read(dutyFile), read(path.join(root, "schedule-next-core.js"))].join("\n") + "\n;globalThis.SC = SC;" + PIN_ROSTER;
 const ctx = { console, Math, Date, Set, Object, Array, Number, String, JSON, window: {}, document: {} };
 ctx.globalThis = ctx;
 vm.createContext(ctx);

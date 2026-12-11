@@ -6,6 +6,7 @@ import vm from "node:vm";
 import assert from "node:assert/strict";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { PIN_ROSTER } from "./_roster-fixture.mjs";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const commonSrc = fs.readFileSync(path.join(root, "schedule-common.js"), "utf8");
@@ -37,7 +38,7 @@ const run = async ({ todayStr, year = 2026, month = 11, records = {}, leaves = {
     const log = { deleted: [], created: [], confirms: [], alerts: [], toasts: [] };
     const ctx = { console: { log() {}, error: (e) => { if (process.env.DBG) console.error(e); } }, Math, Date, Object, Set, Array, String, JSON, parseInt, Promise, setTimeout, Error };
     vm.createContext(ctx);
-    vm.runInContext(commonSrc + "\n;globalThis.SC = SC;", ctx);
+    vm.runInContext(commonSrc + "\n;globalThis.SC = SC;" + PIN_ROSTER, ctx);
     vm.runInContext(v2Src, ctx);
     const SC = ctx.SC;
     if (tweak) tweak(SC);

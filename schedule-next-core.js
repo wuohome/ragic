@@ -516,7 +516,7 @@ SC.nextPlanDuty = (o) => {
     // 當月值日分類：手動／鎖定／已排好的系統預排一律保留（2026-11-21 瓊安：排好就不能再換來換去，兼職已收到通知）。
     // 只刪「那天已不在值日池的人」的系統預排：離職、排除名單、人事異動預約生效日起（o.blockedByDate），空出來的格子才重排。
     const inPool = new Set(allEmployees
-        .filter((e) => !(e.hire === "兼職" && SC.PARTTIME_DUTY_EXCLUDE.includes(e.name)))
+        .filter((e) => !(e.hire === "兼職" && SC.PARTTIME_DUTY_EXCLUDE.includes(e.name)) && !SC.NO_DUTY_NAMES.includes(e.name))
         .map((e) => e.name));
     const vacated = (r) => !inPool.has(r.emp) || !!(o.blockedByDate && o.blockedByDate[r.date] && o.blockedByDate[r.date].has(r.emp));
     const manualByDate = {};
