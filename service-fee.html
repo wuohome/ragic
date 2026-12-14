@@ -18,6 +18,7 @@
   </script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/signature_pad@4.0.0/dist/signature_pad.umd.min.js"></script>
+  <script src="signature-fit.js?v=20261214"></script>
   <!-- 引入 PDF 產生套件（照抄 payment-receipt.html 既有機制：html2canvas + jsPDF）-->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -511,6 +512,7 @@
         penColor: "black",
         velocityFilterWeight: 0.7
       });
+      if (window.fitSignaturePad) fitSignaturePad(canvas, signaturePad); // 手機轉向時重算簽名框
     }
 
     // 2026-07-13 補回：File → data URL（給 <img> 顯示用，html2canvas 抓 data URL 不會有 CORS 問題）

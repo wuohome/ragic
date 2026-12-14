@@ -19,12 +19,15 @@
   </script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/signature_pad@4.0.0/dist/signature_pad.umd.min.js"></script>
+  <script src="signature-fit.js?v=20261214"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap');
     body { font-family: 'Noto Sans TC', sans-serif; -webkit-tap-highlight-color: transparent; }
-    .sig-canvas { border: 2px dashed #cbd5e1; border-radius: 12px; cursor: crosshair; touch-action: none; }
+    .sig-canvas { border: 2px dashed #cbd5e1; border-radius: 12px; cursor: crosshair; touch-action: none; height: 200px; }
+    /* 高度要寫死：只靠 height 屬性時，畫布一設寬度高度就照比例縮成約 60px（2026-12-14 問題回報） */
+    @media (min-width: 768px) { .sig-canvas { height: 240px; } }
     .chip { display: inline-block; padding: 6px 14px; border-radius: 999px; background: #f1f5f9; border: 1px solid #cbd5e1; cursor: pointer; font-size: 14px; transition: background .15s; }
     .chip:hover { background: #e2e8f0; }
     .hidden { display: none !important; }
@@ -347,6 +350,7 @@
     canvas.height = canvas.offsetHeight * ratio;
     canvas.getContext('2d').scale(ratio, ratio);
     signaturePad = new SignaturePad(canvas, { minWidth: 0.8, maxWidth: 2.2, penColor: 'black' });
+    if (window.fitSignaturePad) fitSignaturePad(canvas, signaturePad); // 手機轉向時重算簽名框
   }
 
   function renderRecord(rec) {
