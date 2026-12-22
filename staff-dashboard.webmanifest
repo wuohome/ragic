@@ -4,7 +4,7 @@
   "description": "租賃部業績儀表板",
   "id": "/ragic/staff-dashboard-v2.html",
   "start_url": "/ragic/staff-dashboard-v2.html",
-  "scope": "/ragic/",
+  "scope": "/ragic/staff-dashboard-v2.html",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#14532d",
