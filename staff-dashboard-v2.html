@@ -13,911 +13,711 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="窩的家業績">
 <meta name="theme-color" content="#14532d">
-<script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <script src="js/staff-gate.js?v=20261128-1"></script>
 <script src="js/worklog-perf.js"></script>
 <style>
-  body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;}
-  .medal-1{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#78350f;}
-  .medal-2{background:linear-gradient(135deg,#e5e7eb,#9ca3af);color:#374151;}
-  .medal-3{background:linear-gradient(135deg,#fdba74,#c2410c);color:#fff;}
-  .bar{transition:width .7s cubic-bezier(.4,0,.2,1);}
-  .chip{cursor:pointer;transition:all .15s;}
-  .chip:hover{background:#dbeafe;}
-  .chip.active{background:#2563eb;color:white;}
-  .tab{cursor:pointer;transition:all .2s;border-bottom:3px solid transparent;white-space:nowrap;flex-shrink:0;}
-  .tab.active{border-bottom-color:#2563eb;color:#2563eb;font-weight:700;}
-  .tab-panel{display:none;}
-  .tab-panel.active{display:block;}
-  /* Dual-handle range slider（單條軌雙手柄）—— 起球在軌道上方、迄球在軌道下方，永遠看得到是兩顆球 */
-  .dual-range{position:relative;height:44px;}
-  .dual-range .track{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);height:6px;background:#e2e8f0;border-radius:9999px;}
-  .dual-range .highlight{position:absolute;top:50%;transform:translateY(-50%);height:6px;background:linear-gradient(90deg,#3b82f6,#10b981);border-radius:9999px;}
-  .dual-range input[type=range]{position:absolute;left:0;right:0;width:100%;height:20px;-webkit-appearance:none;appearance:none;background:transparent;pointer-events:none;outline:none;margin:0;}
-  /* 起球：黏在軌道上方 */
-  .dual-range input[type=range]:not(.end-slider){top:4px;}
-  /* 迄球：黏在軌道下方 */
-  .dual-range input[type=range].end-slider{top:20px;}
-  .dual-range input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:18px;height:18px;background:#fff;border:3px solid #3b82f6;border-radius:50%;cursor:grab;box-shadow:0 2px 6px rgba(0,0,0,.15);}
-  .dual-range input[type=range]::-moz-range-thumb{pointer-events:auto;width:18px;height:18px;background:#fff;border:3px solid #3b82f6;border-radius:50%;cursor:grab;box-shadow:0 2px 6px rgba(0,0,0,.15);}
-  .dual-range input[type=range].end-slider::-webkit-slider-thumb{border-color:#10b981;}
-  .dual-range input[type=range].end-slider::-moz-range-thumb{border-color:#10b981;}
-  #loadingOverlay{position:fixed;inset:0;background:rgba(248,250,252,.95);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;transition:opacity .4s;}
-  #loadingOverlay.fade-out{opacity:0;pointer-events:none;}
-  /* 背景資料還沒到的分頁：先藏內容、顯示一行載入中 */
-  .tab-panel.rest-wait>*{display:none;}
-  .tab-panel.rest-wait::before{content:'資料載入中…';display:block;text-align:center;padding:48px 0;color:#94a3b8;}
-  .tab-panel.rest-wait.rest-fail::before{content:'這部分資料沒載到，請按上方「重新整理」';color:#e11d48;}
+/* 長相照〈營運平台介面風格〉：字級 6 階、間距 7 階，顏色只代表要處理（紅）、注意（橙）、正常（綠）、資訊和可以點（藍）、沒填（灰） */
+:root{color-scheme:light;
+--fs-xs:12px;--fs-sm:13px;--fs-md:14px;--fs-lg:16px;--fs-xl:20px;--fs-2xl:28px;
+--sp-1:2px;--sp-2:4px;--sp-3:8px;--sp-4:12px;--sp-5:16px;--sp-6:24px;--sp-7:32px;--gutter:clamp(16px,4vw,40px);
+--font:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;--radius-sm:8px;--radius:12px;--radius-lg:16px;
+--page:#eef1f5;--bg:#fff;--panel:#f5f7fa;--line:rgba(24,32,44,.13);--line-soft:rgba(24,32,44,.075);--card-bd:rgba(24,32,44,.09);--fg:#18202c;--muted:#4f5b6c;--accent:#2f5fc4;
+--bad:#a62d22;--bad-bg:#f6deda;--warn:#7d5508;--warn-bg:#f6e9cd;--ok:#2c6650;--ok-bg:#dceae3;--info:#2553a8;--info-bg:#dfe8f8;--none:#4f5b6c;--none-bg:#eceff3;
+--c1:#2f5fc4;--c2:#8fb0ea;--c3:#b4bfce;--c4:#18202c}
+*,::before,::after{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--fg);font-family:var(--font);font-size:var(--fs-md);line-height:1.5;-webkit-text-size-adjust:100%;overflow-wrap:anywhere}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3,p{margin:0}
+h3{font-size:inherit}
+a{color:var(--accent);text-decoration:none}
+canvas{display:block;max-width:100%}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.hidden,[hidden]{display:none!important}
+.wrap{max-width:1200px;margin:0 auto;padding:var(--sp-5) var(--gutter) calc(var(--sp-7)*2)}
+.muted{color:var(--muted)}.small{font-size:var(--fs-sm)}
+.t-bad{color:var(--bad)}.t-warn{color:var(--warn)}.t-ok{color:var(--ok)}
+
+/* 標題列、分頁 */
+.ph{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-4)}
+.ph h1{font-size:var(--fs-xl)}
+.ph .sub{font-size:var(--fs-sm);color:var(--muted)}
+.ph .btn{margin-left:auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:var(--sp-2) var(--sp-4);border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--bg);cursor:pointer}
+.tabs{position:sticky;top:0;z-index:30;display:flex;flex-wrap:wrap;gap:0 var(--sp-2);margin:var(--sp-3) 0 var(--sp-5);background:var(--page);border-bottom:1px solid var(--line)}
+.tab{min-height:44px;padding:var(--sp-3) var(--sp-4);border:0;border-bottom:3px solid transparent;background:none;color:var(--muted);font-size:var(--fs-lg);white-space:nowrap;cursor:pointer}
+.tab:hover{color:var(--fg)}
+.tab.active{border-bottom-color:var(--accent);color:var(--accent);font-weight:700}
+.tab-panel{display:none}
+.tab-panel.active,.stack{display:flex;flex-direction:column;gap:var(--sp-5)}
+/* 背景資料還沒到的分頁：先藏內容、顯示一行載入中 */
+.tab-panel.rest-wait>*{display:none}
+.tab-panel.rest-wait::before{content:'資料載入中，請稍等…';display:block;text-align:center;padding:var(--sp-7) 0;font-size:var(--fs-lg);color:var(--muted)}
+.tab-panel.rest-wait.rest-fail::before{content:'這部分資料沒載到，請按上方「重新整理」';color:var(--bad)}
+
+/* 篩選列：快選 → 日期 → 其他月份、怎麼算 */
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3) var(--sp-4)}
+.bar label{display:inline-flex;align-items:center;gap:var(--sp-3);color:var(--muted)}
+.bar :is(input[type=date],select){min-height:38px;padding:var(--sp-2) var(--sp-4);border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--bg);color:var(--fg)}
+.bar b{font-size:var(--fs-lg)}
+.fchips{display:flex;flex-wrap:wrap;gap:var(--sp-3)}
+.fchip{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:38px;padding:var(--sp-2) var(--sp-4);border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--bg);color:var(--fg);white-space:nowrap;cursor:pointer}
+.fchip:hover{border-color:var(--muted)}
+.fchip.active{background:var(--fg);border-color:var(--fg);color:var(--bg);font-weight:600}
+.how>summary{min-height:38px;display:inline-flex;align-items:center;color:var(--accent);cursor:pointer;list-style:none}
+.how>summary::-webkit-details-marker{display:none}
+.how>summary::after{content:"▾";margin-left:var(--sp-2)}
+.how[open]>summary::after{content:"▴"}
+.how[open]{flex:1 1 100%;order:9}
+.how p{max-width:72em;line-height:1.6;color:var(--muted)}
+.how p+p{margin-top:var(--sp-2)}
+
+/* 數字條：相關的數字併成一張卡 */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));border:1px solid var(--card-bd);border-radius:var(--radius-lg);background:var(--bg);overflow:hidden}
+.kpis>div{padding:var(--sp-5);border-left:1px solid var(--line-soft);border-top:1px solid var(--line-soft);margin:-1px 0 0 -1px}
+.kpis.six{grid-template-columns:repeat(3,1fr)}
+.k{font-size:var(--fs-sm);color:var(--muted)}
+.v{font-size:var(--fs-2xl);font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+.v small{margin-left:var(--sp-2);font-size:var(--fs-sm);font-weight:400;color:var(--muted)}
+.v.mid{font-size:var(--fs-xl)}
+.h{font-size:var(--fs-sm);color:var(--muted)}
+
+/* 區塊 */
+.sect{border:1px solid var(--card-bd);border-radius:var(--radius-lg);background:var(--bg);overflow:hidden}
+.sect-h{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-4);min-height:48px;padding:var(--sp-3) var(--sp-5)}
+.sect-h :is(h2,h3){font-size:var(--fs-lg)}
+.sect-h .c{font-size:var(--fs-sm);color:var(--muted)}
+.sect-h .end{margin-left:auto}
+.sect-b{padding:var(--sp-3) var(--sp-5) var(--sp-5)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-5);align-items:start}
+.two>*{min-width:0}
+.chart{position:relative}
+.none{padding:var(--sp-6) var(--sp-5);text-align:center;color:var(--muted)}
+.tip{padding:var(--sp-4) var(--sp-5);border-radius:var(--radius);font-size:var(--fs-lg);background:var(--info-bg);color:var(--info)}
+.tip.bad{background:var(--bad-bg);color:var(--bad)}.tip.warn{background:var(--warn-bg);color:var(--warn)}
+.tip+.tip{margin-top:var(--sp-3)}
+.chip{display:inline-block;padding:var(--sp-1) var(--sp-3);border-radius:999px;background:var(--none-bg);color:var(--none);font-size:var(--fs-xs);white-space:nowrap}
+.chip.bad{background:var(--bad-bg);color:var(--bad)}.chip.warn{background:var(--warn-bg);color:var(--warn)}.chip.ok{background:var(--ok-bg);color:var(--ok)}.chip.info{background:var(--info-bg);color:var(--info)}
+.legend{display:flex;flex-wrap:wrap;gap:var(--sp-1) var(--sp-4);font-size:var(--fs-sm);color:var(--muted)}
+.legend i{display:inline-block;width:8px;height:8px;margin-right:var(--sp-2);border-radius:99px;background:var(--none)}
+.legend .bad{background:var(--bad)}.legend .warn{background:var(--warn)}.legend .ok{background:var(--ok)}
+.seg{display:inline-flex;gap:var(--sp-2)}
+
+/* 進度條、排行 */
+.track{height:8px;border-radius:99px;background:var(--none-bg);overflow:hidden;display:flex}
+.track i{display:block;height:100%;background:var(--accent)}
+.track .ok{background:var(--ok)}.track .warn{background:var(--warn)}.track .bad{background:var(--bad)}
+.goal-t{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--sp-3)}
+.goal-t .end{margin-left:auto;font-size:var(--fs-lg);font-weight:600}
+.sect-b.two{gap:var(--sp-5) var(--sp-7)}
+.goal .track{margin:var(--sp-3) 0 var(--sp-2)}
+.goal-f{display:flex;justify-content:space-between;gap:var(--sp-4);font-size:var(--fs-sm);color:var(--muted)}
+.rk{display:flex;gap:var(--sp-3);padding:var(--sp-3) 0;border-top:1px solid var(--line-soft)}
+.rk:first-child{border-top:0}
+.rk-n{flex:none;width:24px;color:var(--muted);font-variant-numeric:tabular-nums}
+.rk-b{flex:1;min-width:0}
+.rk-t{display:flex;justify-content:space-between;align-items:baseline;gap:var(--sp-4);margin-bottom:var(--sp-2)}
+.rk-t .num{flex:none}
+.rk .track{height:4px}
+.nm{font-weight:600}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.num small{font-size:var(--fs-sm);font-weight:400;color:var(--muted)}
+details.rk{display:block}
+details.rk>summary{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-2) var(--sp-3);min-height:38px;cursor:pointer;list-style:none}
+details.rk>summary::-webkit-details-marker{display:none}
+details.rk>summary .num{margin-left:auto}
+details.rk>summary::after{content:"看明細 ▾";font-size:var(--fs-sm);color:var(--accent)}
+details.rk[open]>summary::after{content:"收起來 ▴"}
+.days{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 var(--sp-6)}
+.day{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-4);padding:var(--sp-3) 0;border-top:1px solid var(--line-soft)}
+.day .num{font-size:var(--fs-lg);font-weight:600}
+.day .num small{display:block}
+
+/* 表格：第一欄粗體是「這是誰」，數字靠右；手機變成一張一張卡片 */
+.tbl-wrap{overflow-x:auto;border-top:1px solid var(--line-soft)}
+.lt{width:100%;border-collapse:collapse}
+.lt th{padding:var(--sp-3) var(--sp-4);text-align:left;font-size:var(--fs-sm);font-weight:600;color:var(--muted);white-space:nowrap;border-bottom:1px solid var(--line)}
+.lt td{padding:var(--sp-3) var(--sp-4);border-top:1px solid var(--line-soft);vertical-align:top}
+.lt th.num{text-align:right}
+.lt :is(td,th):first-child{padding-left:var(--sp-5)}.lt :is(td,th):last-child{padding-right:var(--sp-5)}
+.lt .sub{display:block;font-size:var(--fs-sm);font-weight:400;color:var(--muted)}
+.lt .off{color:var(--muted)}
+.lt .rank{width:56px;color:var(--muted);font-variant-numeric:tabular-nums}
+.day-c,.area{white-space:nowrap}
+
+/* 591 */
+.ads a{display:flex;align-items:center;gap:var(--sp-4);min-height:44px;padding:var(--sp-3) 0;border-top:1px solid var(--line-soft);color:var(--fg)}
+.ads a:hover .nm{color:var(--accent)}
+.ads .when{flex:none;width:76px}
+.ads .what{flex:1;min-width:0}
+.ads .go{flex:none;color:var(--accent);font-size:var(--fs-sm)}
+.ads .meta{font-size:var(--fs-sm);color:var(--muted)}
+.grp{margin-top:var(--sp-4)}.grp:first-child{margin-top:0}
+.packs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:var(--sp-5) var(--sp-6)}
+.packs .goal-t{justify-content:space-between}
+
+/* 業務分析：起訖拉桿 */
+.dual-range{position:relative;height:44px;margin:0 var(--sp-2)}
+.dual-range .rail,.dual-range .highlight{position:absolute;top:50%;height:6px;transform:translateY(-50%);border-radius:99px}
+.dual-range .rail{left:0;right:0;background:var(--none-bg)}
+.dual-range .highlight{background:var(--accent)}
+.dual-range input{position:absolute;left:0;width:100%;height:22px;margin:0;-webkit-appearance:none;appearance:none;background:transparent;pointer-events:none}
+.dual-range input:not(.end-slider){top:0}.dual-range input.end-slider{top:22px}
+.dual-range input::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:22px;height:22px;background:var(--bg);border:3px solid var(--accent);border-radius:50%;cursor:grab}
+.dual-range input::-moz-range-thumb{pointer-events:auto;width:18px;height:18px;background:var(--bg);border:3px solid var(--accent);border-radius:50%;cursor:grab}
+
+footer{padding:var(--sp-6) 0 0;text-align:center;font-size:var(--fs-sm);color:var(--muted)}
+#loadingOverlay{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp-4);padding:var(--sp-6);background:var(--page);text-align:center;transition:opacity .3s}
+#loadingOverlay.fade-out{opacity:0;pointer-events:none}
+#loadingText{font-size:var(--fs-lg);font-weight:600}
+#loadingOverlay .track{width:240px}
+#loadingOverlay .btn{display:flex;margin:var(--sp-5) auto 0;min-height:48px;font-size:var(--fs-lg)}
+
+@media (max-width:1000px){.kpis.six{grid-template-columns:repeat(2,1fr)}}
+@media screen and (max-width:768px){
+  body{font-size:var(--fs-lg)}
+  .two{grid-template-columns:minmax(0,1fr)}
+  .ph .btn{min-height:44px}
+  .ph .sub{flex:1 1 0;min-width:180px}
+  /* 分頁全部攤開排成四欄，不用左右滑找 */
+  .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-inline:calc(var(--sp-3)*-1)}
+  .tab{padding:var(--sp-2) 0}
+  .bar{gap:var(--sp-3)}
+  .bar label{flex:1 1 40%;min-width:0}
+  .bar :is(input[type=date],select){flex:1;min-width:0;min-height:44px;padding-inline:var(--sp-3);font-size:var(--fs-lg)}
+  .bar .pick{flex:1 1 100%}
+  .bar>.fchips{width:100%}
+  .fchip,.how>summary,details.rk>summary{min-height:44px}
+  .fchip{font-size:var(--fs-lg)}
+  .fchips.slide{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:calc(var(--sp-5)*-1);padding-right:var(--sp-5)}
+  .fchips.even{display:grid;grid-template-columns:repeat(4,1fr)}.fchips.even .fchip{justify-content:center;padding-inline:var(--sp-2)}
+  .fchips.five{grid-template-columns:repeat(5,1fr)}
+  .kpis,.kpis.six{grid-template-columns:1fr 1fr}
+  .kpis>div{padding:var(--sp-4)}
+  .kpis>.wide,.kpis:not(:has(.wide))>div:last-child:nth-child(odd){grid-column:1/-1}
+  .k,.h.must,.legend,.goal-f,.sect-h .c,.how p,.ads .meta,.num small,.chip,.v small,.lt .sub{font-size:var(--fs-lg)}
+  .sect-h,.sect-b{padding-inline:var(--sp-4)}
+  .days{grid-template-columns:1fr}
+  .days .day{min-height:44px}
+  /* 廣告：到期天數和「看廣告」一行，標題自己一行才不會擠成一條 */
+  .ads a{flex-wrap:wrap;gap:var(--sp-2) var(--sp-4)}.ads .what{order:3;flex:1 1 100%}.ads .when{width:auto}.ads .go{margin-left:auto}
+  .ads .go,details.rk>summary::after{font-size:var(--fs-lg)}
+  .lt td{font-size:var(--fs-lg)}
+  .lt :is(td,th){padding-inline:var(--sp-3)}
+  .lt :is(td,th):first-child{padding-left:var(--sp-4)}.lt :is(td,th):last-child{padding-right:var(--sp-4)}
+  .lt .rank{width:32px}
+  /* 五欄以上的表：一列變一張卡，名稱在左上、最要緊的數字在右上 */
+  .cards thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .cards,.cards tbody{display:block}
+  .cards tr{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--sp-2) var(--sp-4);padding:var(--sp-4);border-top:1px solid var(--line)}
+  .cards tbody tr:first-child{border-top:0}
+  .cards td,.cards td:first-child,.cards td:last-child{padding:0;border:0;text-align:left;order:3}
+  .cards td.c-t{order:1;flex:1 1 0;min-width:55%}
+  .cards td.c-v{order:1;flex:none;max-width:42%;margin-left:auto;text-align:right;white-space:normal}
+  .cards td.rank{order:0}
+  .cards tr::before{content:"";order:2;flex:0 0 100%}
+  .cards .area{white-space:normal}
+  .cards td.c-w{flex:1 1 100%}
+  .cards td[data-l]::before{content:attr(data-l) " ";color:var(--muted)}
+  .cards td.void{display:none}
+}
+@media print{
+  body{background:none}
+  .tabs{position:static}
+  #wh-bug-report-btn{display:none!important}
+  .lt tr,.rk,.day,.kpis{break-inside:avoid}
+}
 </style>
 </head>
-<body class="bg-gradient-to-br from-slate-50 to-blue-50 min-h-screen">
+<body>
 
 <!-- Loading Overlay -->
 <div id="loadingOverlay">
-  <div class="text-4xl mb-4">🏠</div>
-  <div id="loadingText" class="text-slate-600 text-sm font-semibold mb-3">正在載入業績資料…</div>
-  <div class="w-64 h-2.5 bg-slate-200 rounded-full overflow-hidden mb-2">
-    <div id="progressBar" class="h-full bg-gradient-to-r from-blue-500 to-indigo-500 rounded-full transition-all duration-300 ease-out" style="width:0%"></div>
-  </div>
-  <div id="loadingDetail" class="text-slate-400 text-xs"></div>
+  <div id="loadingText">正在載入業績資料，請稍等…</div>
+  <div class="track"><i id="progressBar" style="width:0%"></i></div>
+  <div id="loadingDetail" class="muted"></div>
 </div>
 
-<div class="max-w-5xl mx-auto px-6 py-10">
+<main class="wrap">
 
-  <header class="mb-8">
-    <h1 class="text-4xl font-black text-slate-900">🏠 窩的家 租賃部業績儀表板 <span class="align-middle text-base font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">新版試用</span></h1>
-    <p class="text-slate-500 mt-2">
-      <span id="updateStatus">載入中…</span>
-      <button id="refreshBtn" onclick="location.reload()" class="ml-3 px-3 py-1 text-xs bg-blue-100 text-blue-700 rounded-full hover:bg-blue-200 transition hidden">🔄 重新整理</button>
-    </p>
+  <header class="ph">
+    <h1>窩的家 租賃部業績儀表板</h1>
+    <span class="chip info">新版試用</span>
+    <span id="updateStatus" class="sub">載入中…</span>
+    <button type="button" id="refreshBtn" onclick="location.reload()" class="btn hidden">重新整理</button>
   </header>
 
-  <!-- ── 當月業績目標（動態，由 ragicFetch('listGoals') 填入） ── -->
-  <details id="goalPanelDetails" hidden class="mb-8 bg-gradient-to-br from-amber-50 to-orange-50 rounded-2xl border border-amber-200 shadow-sm overflow-hidden">
-    <summary class="cursor-pointer select-none px-6 py-4 flex items-center justify-between">
-      <span id="goalPanelTitle" class="text-xl font-black text-amber-900">📋 業績目標</span>
-      <span id="goalPanelSummary" class="text-sm text-amber-700">載入中…</span>
+  <!-- ── 當月業績目標（2026-06-09 瓊安要求先不顯示；裡面的加總仍要算，首頁的達成率靠它） ── -->
+  <details id="goalPanelDetails" hidden class="sect">
+    <summary class="sect-h">
+      <span id="goalPanelTitle" class="nm">業績目標</span>
+      <span id="goalPanelSummary" class="c">載入中…</span>
     </summary>
-    <div class="px-6 pb-6">
-      <div id="goalPanelTable" class="overflow-x-auto">
-        <table class="w-full text-sm">
-          <thead>
-            <tr class="text-amber-800 border-b border-amber-200">
-              <th class="text-left py-2 pr-4 font-semibold">姓名</th>
-              <th class="text-right py-2 px-4 font-semibold">業績目標</th>
-              <th class="text-right py-2 pl-4 font-semibold">新進案件</th>
-            </tr>
-          </thead>
-          <tbody id="goalTableBody" class="divide-y divide-amber-100"></tbody>
-          <tfoot>
-            <tr id="goalTableFoot" class="border-t-2 border-amber-300 font-black text-amber-900">
-              <td class="py-2 pr-4">合計</td>
-              <td id="goalTotalPerf" class="text-right py-2 px-4">—</td>
-              <td id="goalTotalCases" class="text-right py-2 pl-4">—</td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-      <div id="goalPanelEmpty" class="hidden text-center py-6">
-        <div class="text-3xl mb-2">📋</div>
-        <div id="goalPanelEmptyMsg" class="text-amber-900 font-semibold"></div>
-        <div class="text-amber-700 text-sm mt-1">請至 LINE 填報當月目標</div>
-      </div>
-      <!-- 尚未填目標名單（2026-08-03 新增，解決「看不出誰沒填」） -->
-      <div id="goalUnfilledSection" class="mt-4 pt-4 border-t border-amber-200">
-        <div id="goalUnfilledTitle" class="text-sm font-bold text-orange-700 mb-2"></div>
-        <div id="goalUnfilledList" class="flex flex-wrap gap-2"></div>
-      </div>
+    <div id="goalPanelTable" class="tbl-wrap">
+      <table class="lt">
+        <thead><tr><th>姓名</th><th class="num">業績目標</th><th class="num">新進案件</th></tr></thead>
+        <tbody id="goalTableBody"></tbody>
+        <tfoot><tr id="goalTableFoot" class="nm"><td>合計</td><td id="goalTotalPerf" class="num">—</td><td id="goalTotalCases" class="num">—</td></tr></tfoot>
+      </table>
+    </div>
+    <div id="goalPanelEmpty" class="hidden none">
+      <div id="goalPanelEmptyMsg" class="nm"></div>
+      <div>請至 LINE 填報當月目標</div>
+    </div>
+    <!-- 尚未填目標名單（2026-08-03 新增，解決「看不出誰沒填」） -->
+    <div id="goalUnfilledSection" class="sect-b">
+      <div id="goalUnfilledTitle"></div>
+      <div id="goalUnfilledList" class="fchips"></div>
     </div>
   </details>
 
-
-  <!-- Tabs -->
-  <div class="sticky top-0 z-30 bg-slate-50/95 backdrop-blur flex gap-6 border-b border-slate-200 overflow-x-auto scrollbar-thin pt-2">
-    <div class="tab active pb-3 text-lg px-1" data-tab="month">📦 進案量 &amp; 業績</div>
-    <div class="tab pb-3 text-lg px-1" data-tab="recurring">續約業績&amp;代管</div>
-    <div class="tab pb-3 text-lg px-1" data-tab="inventory">📦 庫存統計</div>
-    <div class="tab pb-3 text-lg px-1" data-tab="ad591">📢 591 廣告</div>
-    <div class="tab pb-3 text-lg px-1" data-tab="outreach">📞 開發追蹤</div>
-    <div class="tab pb-3 text-lg px-1" data-tab="clients">👥 客戶來源</div>
-    <div class="tab pb-3 text-lg px-1" data-tab="analysis">🔬 業務分析</div>
-    <div class="tab pb-3 text-lg px-1 admin-only hidden" data-tab="compare">⚖️ 資料比對</div>
-    <div class="tab pb-3 text-lg px-1" data-tab="sources">📑 數字來源</div>
+  <!-- Tabs：左右方向鍵可以切 -->
+  <div class="tabs" role="tablist" aria-label="分頁">
+    <button type="button" role="tab" class="tab active" data-tab="month" aria-controls="panel-month" aria-selected="true">進案業績</button>
+    <button type="button" role="tab" class="tab" data-tab="recurring" aria-controls="panel-recurring" aria-selected="false" tabindex="-1">續約代管</button>
+    <button type="button" role="tab" class="tab" data-tab="inventory" aria-controls="panel-inventory" aria-selected="false" tabindex="-1">庫存統計</button>
+    <button type="button" role="tab" class="tab" data-tab="ad591" aria-controls="panel-ad591" aria-selected="false" tabindex="-1">591 廣告</button>
+    <button type="button" role="tab" class="tab" data-tab="outreach" aria-controls="panel-outreach" aria-selected="false" tabindex="-1">開發追蹤</button>
+    <button type="button" role="tab" class="tab" data-tab="clients" aria-controls="panel-clients" aria-selected="false" tabindex="-1">客戶來源</button>
+    <button type="button" role="tab" class="tab" data-tab="analysis" aria-controls="panel-analysis" aria-selected="false" tabindex="-1">業務分析</button>
+    <button type="button" role="tab" class="tab admin-only hidden" data-tab="compare" aria-controls="panel-compare" aria-selected="false" tabindex="-1">資料比對</button>
+    <button type="button" role="tab" class="tab" data-tab="sources" aria-controls="panel-sources" aria-selected="false" tabindex="-1">數字來源</button>
   </div>
-  <div id="tabDesc" class="text-sm text-slate-400 mb-6 mt-3">各業務在選定期間內新接了多少委託案件，以及距上次進案多久</div>
 
-  <!-- ── 進案量 & 業績 ── -->
-  <div class="tab-panel active" id="panel-month">
-    <section class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 mb-6">
-      <div class="flex flex-wrap items-center gap-3">
-        <div class="flex items-center gap-2">
-          <label class="text-sm text-slate-500">起</label>
-          <input id="mStart" type="date" class="border border-slate-200 rounded-lg px-3 py-2 text-sm">
+  <!-- ── 進案業績 ── -->
+  <div class="tab-panel active" id="panel-month" role="tabpanel" aria-label="進案業績">
+    <div class="bar">
+      <div class="fchips even">
+        <button type="button" class="fchip" data-m="thisMonth">本月</button>
+        <button type="button" class="fchip" data-m="lastMonth">上月</button>
+        <button type="button" class="fchip" data-m="thisWeek">本週</button>
+        <button type="button" class="fchip" data-m="lastWeek">上週</button>
+      </div>
+      <label>從 <input id="mStart" type="date"></label>
+      <label>到 <input id="mEnd" type="date"></label>
+      <details class="how"><summary>其他月份</summary><div id="mMonthChips" class="fchips"></div></details>
+      <details class="how"><summary>怎麼算</summary>
+        <p>業績：照選到的月份，整個月一起算。選本週或上週，看到的業績還是那個月的合計。數字來自珊珊的業績表。</p>
+        <p>進案件數：照上面選的日期，一天一天算。數字來自 Ragic 的物件委託表。</p>
+      </details>
+    </div>
+
+    <div class="kpis">
+      <div><div class="k">全店業績</div><div class="v"><span id="mKpiPerf">0</span><small>元</small></div><div id="mSourceNote" class="h must"></div></div>
+      <div><div class="k">有業績人員</div><div class="v"><span id="mKpiPerfPpl">0</span><small>人</small></div></div>
+      <div><div class="k">進案件數</div><div class="v"><span id="mKpiIntake">0</span><small>件</small></div></div>
+      <div><div class="k">參與開發人員</div><div class="v"><span id="mKpiIntakePpl">0</span><small>人</small></div></div>
+    </div>
+
+    <!-- ── 全店達成總覽（選到本月才顯示） ── -->
+    <section id="mStoreGoalSection" class="sect hidden">
+      <div class="sect-h"><h2 id="mStoreGoalTitle">全店目標達成</h2><span id="mStoreGoalBadge" class="chip"></span><span id="mStoreAchieverLine" class="c end"></span></div>
+      <div class="sect-b two">
+        <div class="goal">
+          <div class="goal-t"><span class="k">業績</span><span id="mStorePerfActual" class="v mid">—</span><span id="mStorePerfTargetLabel" class="muted"> / — 萬</span><span id="mStorePerfPct" class="end"></span></div>
+          <div class="track"><i id="mStorePerfBar" style="width:0%"></i></div>
+          <div class="goal-f"><span id="mStorePerfGap"></span><span id="mStorePerfTargetNote">目標 — 萬</span></div>
         </div>
-        <div class="flex items-center gap-2">
-          <label class="text-sm text-slate-500">迄</label>
-          <input id="mEnd" type="date" class="border border-slate-200 rounded-lg px-3 py-2 text-sm">
-        </div>
-        <div class="flex flex-wrap gap-2 ml-auto">
-          <span class="chip px-3 py-1.5 bg-slate-100 rounded-full text-sm font-medium" data-m="thisWeek">本週</span>
-          <span class="chip px-3 py-1.5 bg-slate-100 rounded-full text-sm font-medium" data-m="lastWeek">上週</span>
-          <span class="chip px-3 py-1.5 bg-slate-100 rounded-full text-sm font-medium" data-m="thisMonth">本月</span>
-          <span class="chip px-3 py-1.5 bg-slate-100 rounded-full text-sm font-medium" data-m="lastMonth">上月</span>
-          <span id="mMonthChips" class="contents"></span>
+        <div class="goal">
+          <div class="goal-t"><span class="k">委託間數</span><span id="mStoreCasesActual" class="v mid">—</span><span id="mStoreCasesTargetLabel" class="muted"> / — 間</span><span id="mStoreCasesPct" class="end"></span></div>
+          <div class="track"><i id="mStoreCasesBar" style="width:0%"></i></div>
+          <div class="goal-f"><span id="mStoreCasesGap"></span><span id="mStoreCasesTargetNote">目標 — 間</span></div>
         </div>
       </div>
-      <p id="mSourceNote" class="text-xs text-slate-400 mt-3"></p>
+      <div id="mStoreNoGoalMsg" class="tip warn hidden">本月目標尚未填報，達成率暫不顯示</div>
     </section>
 
-    <section class="grid grid-cols-2 md:grid-cols-4 gap-5 mb-6">
-      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
-        <div class="text-slate-500 text-sm mb-1">📦 進案件數</div>
-        <div class="flex items-baseline gap-2">
-          <div id="mKpiIntake" class="text-4xl font-black text-purple-600">0</div>
-          <div class="text-slate-400">件</div>
-        </div>
-      </div>
-      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
-        <div class="text-slate-500 text-sm mb-1">👥 參與開發人員</div>
-        <div class="flex items-baseline gap-2">
-          <div id="mKpiIntakePpl" class="text-4xl font-black text-indigo-600">0</div>
-          <div class="text-slate-400">人</div>
-        </div>
-      </div>
-      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
-        <div class="text-slate-500 text-sm mb-1">💰 全店業績</div>
-        <div class="flex items-baseline gap-2">
-          <div id="mKpiPerf" class="text-4xl font-black text-blue-600">0</div>
-          <div class="text-slate-400">元</div>
-        </div>
-      </div>
-      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
-        <div class="text-slate-500 text-sm mb-1">🏅 有業績人員</div>
-        <div class="flex items-baseline gap-2">
-          <div id="mKpiPerfPpl" class="text-4xl font-black text-emerald-600">0</div>
-          <div class="text-slate-400">人</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ── 全店達成總覽（五月目標期間才顯示） ── -->
-    <section id="mStoreGoalSection" class="hidden mb-6">
-      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
-        <div class="flex items-center justify-between mb-5">
-          <h2 id="mStoreGoalTitle" class="text-lg font-bold text-slate-900">🏁 全店目標達成</h2>
-          <span id="mStoreGoalBadge" class="text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-500"></span>
-        </div>
-        <!-- 業績總進度 -->
-        <div class="mb-5">
-          <div class="flex justify-between items-baseline mb-2">
-            <span class="text-sm font-semibold text-slate-600">💰 業績</span>
-            <div class="text-right">
-              <span id="mStorePerfActual" class="text-2xl font-black text-slate-900">—</span>
-              <span id="mStorePerfTargetLabel" class="text-slate-400 text-sm"> / — 萬</span>
-              <span id="mStorePerfPct" class="ml-2 text-base font-bold text-slate-500"></span>
-            </div>
-          </div>
-          <div class="relative h-4 bg-slate-100 rounded-full overflow-hidden">
-            <div id="mStorePerfBar" class="bar absolute left-0 top-0 h-full rounded-full bg-gradient-to-r from-blue-500 to-indigo-500" style="width:0%"></div>
-            <div class="absolute right-0 top-0 h-full w-0.5 bg-slate-400 opacity-60"></div>
-          </div>
-          <div class="flex justify-between mt-1">
-            <span id="mStorePerfGap" class="text-xs text-slate-500"></span>
-            <span id="mStorePerfTargetNote" class="text-xs text-slate-400">目標 — 萬</span>
+    <div class="two">
+      <section class="sect">
+        <div class="sect-h"><h2>業績排行</h2>
+          <div id="perfTabBar" class="seg end hidden">
+            <button type="button" id="perfTabRank" onclick="switchRankTab('perf','rank')" class="fchip active">排行</button>
+            <button type="button" id="perfTabGoal" onclick="switchRankTab('perf','goal')" class="fchip">達成率</button>
           </div>
         </div>
-        <!-- 委託間數總進度 -->
-        <div>
-          <div class="flex justify-between items-baseline mb-2">
-            <span class="text-sm font-semibold text-slate-600">📦 委託間數</span>
-            <div class="text-right">
-              <span id="mStoreCasesActual" class="text-2xl font-black text-slate-900">—</span>
-              <span id="mStoreCasesTargetLabel" class="text-slate-400 text-sm"> / — 間</span>
-              <span id="mStoreCasesPct" class="ml-2 text-base font-bold text-slate-500"></span>
-            </div>
-          </div>
-          <div class="relative h-4 bg-slate-100 rounded-full overflow-hidden">
-            <div id="mStoreCasesBar" class="bar absolute left-0 top-0 h-full rounded-full bg-gradient-to-r from-purple-500 to-indigo-500" style="width:0%"></div>
-            <div class="absolute right-0 top-0 h-full w-0.5 bg-slate-400 opacity-60"></div>
-          </div>
-          <div class="flex justify-between mt-1">
-            <span id="mStoreCasesGap" class="text-xs text-slate-500"></span>
-            <span id="mStoreCasesTargetNote" class="text-xs text-slate-400">目標 — 間</span>
+        <div id="mPerfRanking" class="sect-b"></div>
+      </section>
+      <section class="sect">
+        <div class="sect-h"><h2>進案量排行</h2>
+          <div id="intakeTabBar" class="seg end hidden">
+            <button type="button" id="intakeTabRank" onclick="switchRankTab('intake','rank')" class="fchip active">排行</button>
+            <button type="button" id="intakeTabGoal" onclick="switchRankTab('intake','goal')" class="fchip">達成率</button>
           </div>
         </div>
-        <!-- 人員達標小計 -->
-        <div id="mStoreAchieverLine" class="mt-4 pt-4 border-t border-slate-100 text-sm text-slate-500"></div>
-        <!-- 目標尚未填報提示 -->
-        <div id="mStoreNoGoalMsg" class="hidden mt-4 pt-4 border-t border-slate-100 text-sm text-amber-600 text-center">⚠️ 本月目標尚未填報，達成率暫不顯示</div>
-      </div>
-    </section>
-
-    <section class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-      <!-- 進案量排行卡 -->
-      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
-        <div class="flex items-center justify-between mb-4">
-          <h2 class="text-lg font-bold text-slate-900">📦 進案量排行</h2>
-          <!-- pill tabs：五月目標期間才顯示「達成率」tab -->
-          <div id="intakeTabBar" class="hidden flex bg-slate-100 rounded-full p-0.5 gap-0.5 text-xs font-semibold">
-            <button id="intakeTabRank" onclick="switchRankTab('intake','rank')"
-              class="rank-tab-btn px-3 py-1 rounded-full bg-white text-slate-900 shadow-sm transition-all">排行</button>
-            <button id="intakeTabGoal" onclick="switchRankTab('intake','goal')"
-              class="rank-tab-btn px-3 py-1 rounded-full text-slate-500 transition-all">達成率</button>
-          </div>
-        </div>
-        <div id="mIntakeRanking" class="space-y-3"></div>
-      </div>
-      <!-- 業績排行卡 -->
-      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
-        <div class="flex items-center justify-between mb-4">
-          <h2 class="text-lg font-bold text-slate-900">💰 業績排行</h2>
-          <div id="perfTabBar" class="hidden flex bg-slate-100 rounded-full p-0.5 gap-0.5 text-xs font-semibold">
-            <button id="perfTabRank" onclick="switchRankTab('perf','rank')"
-              class="rank-tab-btn px-3 py-1 rounded-full bg-white text-slate-900 shadow-sm transition-all">排行</button>
-            <button id="perfTabGoal" onclick="switchRankTab('perf','goal')"
-              class="rank-tab-btn px-3 py-1 rounded-full text-slate-500 transition-all">達成率</button>
-          </div>
-        </div>
-        <div id="mPerfRanking" class="space-y-3"></div>
-      </div>
-    </section>
+        <div id="mIntakeRanking" class="sect-b"></div>
+      </section>
+    </div>
 
     <!-- ── 今年業績排行（瓊安 10/20：依全年度月均由上往下排；口徑同每日工作行程） ── -->
-    <section class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 mb-6">
-      <div class="flex items-baseline justify-between flex-wrap gap-2 mb-1">
-        <h2 class="text-lg font-bold text-slate-900">🏆 今年業績排行</h2>
-        <span id="yRankRange" class="text-xs text-slate-400"></span>
+    <section class="sect">
+      <div class="sect-h"><h2>今年業績排行</h2><span id="yRankRange" class="c"></span>
+        <details class="how"><summary>怎麼算</summary><p>依平均每月業績排序（今年累計 ÷ 從第一個有業績的月份算到最新月份），年中加入的人不吃虧；不含續約；忠豪與頤臻合登的業績各算一半</p></details>
       </div>
-      <p class="text-xs text-slate-400 mb-4">依平均每月業績排序（今年累計 ÷ 從第一個有業績的月份算到最新月份），年中加入的人不吃虧；不含續約；忠豪與頤臻合登的業績各算一半</p>
-      <div id="yRankBody" class="overflow-x-auto"></div>
+      <div id="yRankBody" class="tbl-wrap"></div>
     </section>
 
-    <section class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 mb-6">
-      <div class="mb-4">
-        <h2 class="text-xl font-bold text-slate-900">⏱️ 最後進案距今</h2>
-        <p class="text-slate-500 text-sm mt-0.5">不受月份篩選影響，計算到今天為止</p>
+    <section class="sect">
+      <div class="sect-h"><h2>最後進案距今</h2><span class="c">算到今天，不受上面選的日期影響</span>
+        <div class="legend end"><span><i class="bad"></i>超過 30 天</span><span><i class="warn"></i>15 到 30 天</span><span><i class="ok"></i>7 天內</span></div>
       </div>
-      <div id="mLastCase" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3"></div>
+      <div id="mLastCase" class="sect-b days"></div>
     </section>
 
-    <section class="bg-white rounded-2xl p-8 shadow-sm border border-slate-100">
-      <h2 class="text-xl font-bold text-slate-900 mb-4">📋 進案明細</h2>
-      <div id="mDetail" class="overflow-x-auto"></div>
+    <section class="sect">
+      <div class="sect-h"><h2>進案明細</h2></div>
+      <div id="mDetail" class="tbl-wrap"></div>
     </section>
   </div>
 
-  <!-- ── 年度總覽 ── -->
-  <!-- ── 業務分析 ── -->
-  <div class="tab-panel" id="panel-analysis">
-
-    <!-- 人員篩選器（僅在業務分析 tab 顯示） -->
-    <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 mb-6">
-      <div class="flex items-center gap-3">
-        <span class="text-sm font-medium text-slate-500">👤 檢視對象</span>
-        <select id="staffSelector" class="border border-slate-200 rounded-lg px-4 py-2 text-sm font-medium bg-white min-w-[160px]">
-          <option value="">請選擇業務…</option>
-        </select>
-        <span id="staffLabel" class="text-sm text-slate-400"></span>
+  <!-- ── 續約代管 ── -->
+  <div class="tab-panel" id="panel-recurring" role="tabpanel" aria-label="續約代管">
+    <div class="bar">
+      <div class="fchips">
+        <button type="button" class="fchip" data-rec-preset="thisMonth">本月</button>
+        <button type="button" class="fchip active" data-rec-preset="lastMonth">上月</button>
       </div>
-    </section>
-
-    <div id="anaEmpty" class="bg-amber-50 border border-amber-200 rounded-2xl p-8 text-center">
-      <div class="text-4xl mb-3">👆</div>
-      <p class="text-amber-900 font-semibold text-lg">請選擇一位業務</p>
-      <p class="text-amber-700 text-sm mt-1">業務分析頁必須選定特定人員才能計算個人戰力側寫</p>
+      <span>現在看 <b id="recRangeLabel">—</b></span>
+      <details class="how"><summary>其他月份</summary><div id="recMonthChips" class="fchips"></div></details>
+      <details class="how"><summary>怎麼算</summary>
+        <p>業績排行榜只算新開發業績。窩的家還有續約（維護舊客）和代管（包租代管）2 條業務線，在這一頁看。</p>
+        <p>上面選的月份只影響「該月」的兩張表和最下面的圖；「今年續約／代管累積」固定看今年，不會跟著變。</p>
+        <p id="recSourceNote"></p>
+      </details>
     </div>
 
-    <div id="anaContent" class="hidden">
-
-      <!-- Tier 0 個人簡介卡 -->
-      <section id="anaBioCard" class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 mb-6">
-        <div class="grid grid-cols-3 gap-6">
-          <div class="text-center">
-            <div class="text-slate-400 text-xs mb-1">到職日</div>
-            <div id="anaBioOnboard" class="text-xl font-black text-slate-800">—</div>
-          </div>
-          <div class="text-center">
-            <div class="text-slate-400 text-xs mb-1">在職年資</div>
-            <div id="anaBioTenure" class="text-xl font-black text-blue-700">—</div>
-          </div>
-          <div class="text-center">
-            <div class="text-slate-400 text-xs mb-1">累積總業績（含三類，自入職）</div>
-            <div id="anaBioTotal" class="text-xl font-black text-emerald-700">—</div>
-          </div>
-        </div>
+    <div class="two">
+      <section class="sect">
+        <div class="sect-h"><h2>個人該月續約業績</h2></div>
+        <div class="tbl-wrap"><table class="lt">
+          <thead><tr><th class="rank">排名</th><th>姓名</th><th>年資</th><th class="num">該月續約業績</th></tr></thead>
+          <tbody id="recurringRenewalBody"></tbody>
+        </table></div>
       </section>
-
-      <!-- 時間範圍：起始 / 結束 雙滑軌 -->
-      <section class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 mb-6">
-        <div class="flex items-center gap-4 mb-4">
-          <div class="text-slate-500 text-sm">📅 時間範圍</div>
-          <div id="anaRangeLabel" class="text-lg font-bold text-slate-900">—</div>
-          <div id="anaRangeStat" class="text-xs text-slate-400 ml-auto"></div>
-        </div>
-
-        <div class="mb-4">
-          <div class="flex justify-between text-xs text-slate-500 mb-1.5 px-1">
-            <span><span class="inline-block w-2 h-2 rounded-full bg-blue-500 mr-1"></span>起始 <span id="anaStartLabel" class="font-mono text-slate-700 ml-1">—</span></span>
-            <span>結束 <span id="anaEndLabel" class="font-mono text-slate-700 ml-1">—</span><span class="inline-block w-2 h-2 rounded-full bg-emerald-500 ml-1"></span></span>
-          </div>
-          <div class="dual-range">
-            <div class="track"></div>
-            <div id="anaRangeHighlight" class="highlight" style="left:0;width:0%;"></div>
-            <input id="anaStartSlider" type="range" min="0" max="0" value="0" step="1" />
-            <input id="anaEndSlider" type="range" min="0" max="0" value="0" step="1" class="end-slider" />
-          </div>
-        </div>
-
-        <div class="flex flex-wrap gap-2">
-          <span class="chip px-3 py-1.5 bg-slate-100 rounded-full text-sm font-medium" data-ana-preset="thisMonth">本月</span>
-          <span class="chip px-3 py-1.5 bg-slate-100 rounded-full text-sm font-medium" data-ana-preset="lastMonth">上月</span>
-          <span class="chip px-3 py-1.5 bg-slate-100 rounded-full text-sm font-medium" data-ana-preset="3M">近 3 個月</span>
-          <span class="chip px-3 py-1.5 bg-slate-100 rounded-full text-sm font-medium" data-ana-preset="6M">近 6 個月</span>
-          <span id="anaMonthChips" class="contents"></span>
-        </div>
-      </section>
-
-      <!-- Tier 1 北極星（6 卡） -->
-      <section class="grid grid-cols-2 md:grid-cols-3 gap-5 mb-6">
-        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
-          <div class="text-slate-500 text-sm mb-1">📦 進案件數</div>
-          <div class="flex items-baseline gap-2">
-            <div id="anaKpiIntake" class="text-4xl font-black text-blue-600">0</div>
-            <div class="text-slate-400">件</div>
-          </div>
-          <div id="anaKpiIntakeAvg" class="text-xs text-slate-400 mt-1">月均 — 件</div>
-        </div>
-        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
-          <div class="text-slate-500 text-sm mb-1">💰 新開發業績</div>
-          <div class="flex items-baseline gap-2">
-            <div id="anaKpiPerf" class="text-4xl font-black text-blue-600">0</div>
-            <div class="text-slate-400">元</div>
-          </div>
-          <div id="anaKpiPerfAvg" class="text-xs text-slate-400 mt-1">月均 — 元</div>
-        </div>
-        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
-          <div class="text-slate-500 text-sm mb-1">🔄 續約業績</div>
-          <div class="flex items-baseline gap-2">
-            <div id="anaKpiRenewal" class="text-4xl font-black text-emerald-600">0</div>
-            <div class="text-slate-400">元</div>
-          </div>
-          <div id="anaKpiRenewalAvg" class="text-xs text-slate-400 mt-1">月均 — 元</div>
-        </div>
-        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
-          <div class="text-slate-500 text-sm mb-1">🏠 代管業績</div>
-          <div class="flex items-baseline gap-2">
-            <div id="anaKpiMgmt" class="text-4xl font-black text-violet-600">0</div>
-            <div class="text-slate-400">元</div>
-          </div>
-          <div id="anaKpiMgmtAvg" class="text-xs text-slate-400 mt-1">月均 — 元</div>
-        </div>
-        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
-          <div class="text-slate-500 text-sm mb-1">💎 業績總和</div>
-          <div class="flex items-baseline gap-2">
-            <div id="anaKpiTotal" class="text-4xl font-black text-amber-600">0</div>
-            <div class="text-slate-400">元</div>
-          </div>
-          <div id="anaKpiTotalAvg" class="text-xs text-slate-400 mt-1">月均 — 元</div>
-        </div>
-        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
-          <div class="text-slate-500 text-sm mb-1">⚡ 最近進案距今</div>
-          <div class="flex items-baseline gap-2">
-            <div id="anaKpiActive" class="text-4xl font-black text-purple-600">—</div>
-            <div class="text-slate-400">天前</div>
-          </div>
-          <div id="anaKpiSilence" class="text-xs text-slate-400 mt-1">歷史最長空窗 — 天</div>
-        </div>
-      </section>
-
-      <!-- Tier 2 時序曲線 -->
-      <section class="bg-white rounded-2xl p-8 shadow-sm border border-slate-100 mb-6">
-        <div class="flex items-center justify-between mb-4">
-          <div>
-            <h2 class="text-xl font-bold text-slate-900">📈 月度業績結構 × 進案趨勢</h2>
-            <p id="anaOnboardNote" class="text-xs text-slate-500 mt-1"></p>
-          </div>
-          <p class="text-xs text-slate-400">堆疊長條=業績（新開發/續約/代管）　折線=進案件數</p>
-        </div>
-        <div class="relative" style="height:320px"><canvas id="anaTrendChart"></canvas></div>
-      </section>
-
-      <!-- Tier 3 偏好側寫 -->
-      <section class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-        <div class="bg-white rounded-2xl p-8 shadow-sm border border-slate-100">
-          <h2 class="text-xl font-bold text-slate-900 mb-4">🏠 房型偏好</h2>
-          <div class="relative" style="height:240px"><canvas id="anaLayoutChart"></canvas></div>
-        </div>
-        <div class="bg-white rounded-2xl p-8 shadow-sm border border-slate-100">
-          <h2 class="text-xl font-bold text-slate-900 mb-4">📍 區域熱度 TOP 5</h2>
-          <div id="anaDistrict" class="space-y-2"></div>
-        </div>
-        <div class="bg-white rounded-2xl p-8 shadow-sm border border-slate-100">
-          <h2 class="text-xl font-bold text-slate-900 mb-4">💵 價格帶分布</h2>
-          <div id="anaPriceBand" class="space-y-2"></div>
-        </div>
-        <div class="bg-white rounded-2xl p-8 shadow-sm border border-slate-100">
-          <h2 class="text-xl font-bold text-slate-900 mb-4">📋 委託類別</h2>
-          <div class="relative" style="height:240px"><canvas id="anaLeaseChart"></canvas></div>
-        </div>
-      </section>
-
-      <!-- Tier 3 月租卡 -->
-      <section class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
-        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
-          <div class="text-slate-500 text-sm mb-1">平均月租（算術平均）</div>
-          <div class="flex items-baseline gap-2">
-            <div id="anaRentAvg" class="text-3xl font-black text-blue-600">0</div>
-            <div class="text-slate-400">元</div>
-          </div>
-        </div>
-        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
-          <div class="text-slate-500 text-sm mb-1">中位數月租（抗離群值）</div>
-          <div class="flex items-baseline gap-2">
-            <div id="anaRentMed" class="text-3xl font-black text-indigo-600">0</div>
-            <div class="text-slate-400">元</div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Tier 5 協作動態 -->
-      <section class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-        <div class="bg-white rounded-2xl p-8 shadow-sm border border-slate-100">
-          <h2 class="text-xl font-bold text-slate-900 mb-4">🤝 最佳拍檔 TOP 3</h2>
-          <div id="anaPartners" class="space-y-3"></div>
-        </div>
-        <div class="bg-white rounded-2xl p-8 shadow-sm border border-slate-100">
-          <h2 class="text-xl font-bold text-slate-900 mb-4">🎯 獨立 vs 協作</h2>
-          <div class="relative" style="height:240px"><canvas id="anaCollabChart"></canvas></div>
-          <p id="anaCollabNote" class="text-xs text-slate-400 text-center mt-2"></p>
-        </div>
-      </section>
-
-      <!-- Tier 6 零紀錄告警 -->
-      <section id="anaAlertSection" class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 hidden">
-        <h2 class="text-xl font-bold text-slate-900 mb-3">🚨 預警</h2>
-        <div id="anaAlerts" class="space-y-2"></div>
+      <section class="sect">
+        <div class="sect-h"><h2>個人該月代管業績</h2></div>
+        <div class="tbl-wrap"><table class="lt">
+          <thead><tr><th class="rank">排名</th><th>姓名</th><th>年資</th><th class="num">該月代管業績</th></tr></thead>
+          <tbody id="recurringMgmtBody"></tbody>
+        </table></div>
       </section>
     </div>
-  </div>
 
-  <!-- ── 資料比對 ── -->
-  <div class="tab-panel" id="panel-compare">
-    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 mb-6 text-sm text-amber-800">
-      ⚠️ 比對 <strong>Ragic 收款紀錄</strong> vs <strong>珊珊 GSheet（OB 業績表）</strong>，找出漏填或資料不一致。<br>
-      <span class="text-amber-600 text-xs mt-1 block">📊 Ragic 多 = 有收款但珊珊表未更新 ／ 📋 GSheet 多 = 有業績但未 key in Ragic ／ ❌ 未 key in = 僅在 GSheet，Ragic 完全缺失</span>
-    </div>
-    <section class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 mb-6">
-      <div class="flex flex-wrap gap-2" id="cMonthChips"></div>
-    </section>
-    <section class="bg-white rounded-2xl p-8 shadow-sm border border-slate-100">
-      <div class="flex items-center justify-between mb-6">
-        <h2 class="text-xl font-bold text-slate-900">⚖️ 比對結果</h2>
-        <div id="cSummary" class="text-sm text-slate-500"></div>
-      </div>
-      <div id="cTable" class="overflow-x-auto"></div>
-    </section>
-  </div>
-
-  <!-- ── 續約業績 & 代管 ── -->
-  <div class="tab-panel" id="panel-recurring">
-
-    <!-- 說明卡 -->
-    <div class="bg-blue-50 border border-blue-100 rounded-2xl p-5 mb-6 text-sm text-slate-600 leading-relaxed">
-      業績排行榜只算新開發業績。窩的家還有續約（維護舊客）＋ 代管（包租代管）2 條業務線。上方 chips 切換「看哪個月」的單月排行；最底部固定顯示全年度累積排行。
-    </div>
-
-    <!-- 時間範圍 chips -->
-    <section class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 mb-6">
-      <div class="flex flex-wrap items-center gap-3">
-        <div class="text-slate-500 text-sm">📅 時間範圍</div>
-        <div id="recRangeLabel" class="text-lg font-bold text-slate-900">—</div>
-        <div class="flex flex-wrap gap-2 ml-auto">
-          <span class="chip px-3 py-1.5 bg-slate-100 rounded-full text-sm font-medium" data-rec-preset="thisMonth">本月</span>
-          <span class="chip px-3 py-1.5 bg-slate-100 rounded-full text-sm font-medium active" data-rec-preset="lastMonth">上月</span>
-          <span id="recMonthChips" class="contents"></span>
-        </div>
-      </div>
-      <p id="recSourceNote" class="text-xs text-slate-400 mt-3"></p>
-    </section>
-
-    <!-- 個人續約業績表 -->
-    <section class="bg-white rounded-2xl p-8 shadow-sm border border-slate-100 mb-6">
-      <h2 class="text-xl font-bold text-slate-900 mb-4">個人該月續約業績</h2>
-      <div class="overflow-x-auto">
-        <table class="w-full text-sm">
-          <thead>
-            <tr class="border-b border-slate-100 text-slate-500 text-left">
-              <th class="pb-2 w-10">排名</th>
-              <th class="pb-2">姓名</th>
-              <th class="pb-2">年資</th>
-              <th class="pb-2 text-right">該月續約業績</th>
-            </tr>
-          </thead>
-          <tbody id="recurringRenewalBody" class="divide-y divide-slate-50"></tbody>
-        </table>
+    <!-- 今年累積（固定，不受上面選的月份影響） -->
+    <section class="sect">
+      <div class="sect-h"><h2>今年續約／代管累積</h2><span class="c">今年 1 月到最新月份加總（不受上方選的月份影響）</span></div>
+      <div class="two">
+        <div class="tbl-wrap"><table class="lt">
+          <thead><tr><th class="rank">排名</th><th>姓名</th><th>年資</th><th class="num">累積續約業績</th></tr></thead>
+          <tbody id="yearlyRenewalBody"></tbody>
+        </table></div>
+        <div class="tbl-wrap"><table class="lt">
+          <thead><tr><th class="rank">排名</th><th>姓名</th><th>年資</th><th class="num">累積代管業績</th></tr></thead>
+          <tbody id="yearlyMgmtBody"></tbody>
+        </table></div>
       </div>
     </section>
 
-    <!-- 個人代管業績表 -->
-    <section class="bg-white rounded-2xl p-8 shadow-sm border border-slate-100 mb-6">
-      <h2 class="text-xl font-bold text-slate-900 mb-4">個人該月代管業績</h2>
-      <div class="overflow-x-auto">
-        <table class="w-full text-sm">
-          <thead>
-            <tr class="border-b border-slate-100 text-slate-500 text-left">
-              <th class="pb-2 w-10">排名</th>
-              <th class="pb-2">姓名</th>
-              <th class="pb-2">年資</th>
-              <th class="pb-2 text-right">該月代管業績</th>
-            </tr>
-          </thead>
-          <tbody id="recurringMgmtBody" class="divide-y divide-slate-50"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- 年資 × 業績散點圖 -->
-    <section class="bg-white rounded-2xl p-8 shadow-sm border border-slate-100 mb-6">
-      <h2 class="text-xl font-bold text-slate-900 mb-2">年資 × 續約＋代管業績合計</h2>
-      <p class="text-sm text-slate-400 mb-4">x 軸 = 年資（月數），y 軸 = 該月續約 ＋ 代管業績合計；hover 看姓名</p>
-      <div class="relative" style="height:340px"><canvas id="recurringScatterChart"></canvas></div>
-    </section>
-
-    <!-- 年度業績累積（固定，不受 chips 影響） -->
-    <section class="bg-gradient-to-br from-amber-50 to-orange-50 rounded-2xl p-8 shadow-sm border border-amber-200 mt-8 mb-6">
-      <div class="flex items-center gap-3 mb-2">
-        <span class="text-2xl">🏆</span>
-        <h2 class="text-xl font-bold text-slate-900">今年續約／代管累積</h2>
-      </div>
-      <p class="text-sm text-slate-600 mb-6">今年 1 月到最新月份加總（不受上方時間範圍影響）</p>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div>
-          <h3 class="text-base font-semibold text-slate-800 mb-3">累積續約業績</h3>
-          <table class="w-full text-sm">
-            <thead>
-              <tr class="border-b border-amber-200 text-slate-500 text-left">
-                <th class="pb-2 w-10">排名</th>
-                <th class="pb-2">姓名</th>
-                <th class="pb-2">年資</th>
-                <th class="pb-2 text-right">累積續約業績</th>
-              </tr>
-            </thead>
-            <tbody id="yearlyRenewalBody" class="divide-y divide-amber-100"></tbody>
-          </table>
-        </div>
-        <div>
-          <h3 class="text-base font-semibold text-slate-800 mb-3">累積代管業績</h3>
-          <table class="w-full text-sm">
-            <thead>
-              <tr class="border-b border-amber-200 text-slate-500 text-left">
-                <th class="pb-2 w-10">排名</th>
-                <th class="pb-2">姓名</th>
-                <th class="pb-2">年資</th>
-                <th class="pb-2 text-right">累積代管業績</th>
-              </tr>
-            </thead>
-            <tbody id="yearlyMgmtBody" class="divide-y divide-amber-100"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-  </div>
-
-  <!-- ── 數字來源（每個數字從哪張表、怎麼算） ── -->
-  <div class="tab-panel" id="panel-sources">
-    <section class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
-      <h2 class="text-xl font-bold text-slate-900 mb-1">📑 數字來源對照</h2>
-      <p id="srcRange" class="text-sm text-slate-500 mb-4"></p>
-      <div id="srcBody" class="overflow-x-auto"></div>
+    <section class="sect">
+      <div class="sect-h"><h2>年資和續約＋代管業績合計</h2><span class="c">越右邊年資越久，越上面該月業績越高；點圓點看是誰</span></div>
+      <div class="sect-b"><div class="chart" style="height:320px"><canvas id="recurringScatterChart" role="img" aria-label="每個人的年資和該月續約加代管業績合計"></canvas></div></div>
     </section>
   </div>
 
   <!-- ── 庫存統計 ── -->
-  <div class="tab-panel" id="panel-inventory">
-    <section class="grid grid-cols-2 md:grid-cols-6 gap-5 mb-6">
-      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 col-span-2 md:col-span-1">
-        <div class="text-slate-500 text-sm mb-1">全店總庫存</div>
-        <div class="flex items-baseline gap-2">
-          <div id="invTotal" class="text-5xl font-black text-blue-600">0</div>
-          <div class="text-slate-400">件</div>
-        </div>
-      </div>
-      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
-        <div class="text-slate-500 text-sm mb-1">專任出租案</div>
-        <div class="flex items-baseline gap-2">
-          <div id="invExcl" class="text-4xl font-black text-indigo-600">0</div>
-          <div class="text-slate-400">件</div>
-        </div>
-      </div>
-      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
-        <div class="text-slate-500 text-sm mb-1">一般出租案</div>
-        <div class="flex items-baseline gap-2">
-          <div id="invGenl" class="text-4xl font-black text-emerald-600">0</div>
-          <div class="text-slate-400">件</div>
-        </div>
-      </div>
-      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
-        <div class="text-slate-500 text-sm mb-1">包租案</div>
-        <div class="flex items-baseline gap-2">
-          <div id="invLease" class="text-4xl font-black text-amber-600">0</div>
-          <div class="text-slate-400">件</div>
-        </div>
-      </div>
-      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
-        <div class="text-slate-500 text-sm mb-1">代管案</div>
-        <div class="flex items-baseline gap-2">
-          <div id="invMgmt" class="text-4xl font-black text-purple-600">0</div>
-          <div class="text-slate-400">件</div>
-        </div>
-      </div>
-      <div class="bg-white rounded-2xl p-6 shadow-sm border border-rose-200">
-        <div class="text-rose-500 text-sm mb-1">類型未填</div>
-        <div class="flex items-baseline gap-2">
-          <div id="invUntyped" class="text-4xl font-black text-rose-600">0</div>
-          <div class="text-slate-400">件</div>
-        </div>
-        <div class="text-xs text-slate-400 mt-1">Ragic 委託類型空白，請補</div>
-      </div>
-    </section>
+  <div class="tab-panel" id="panel-inventory" role="tabpanel" aria-label="庫存統計">
+    <div class="kpis">
+      <div><div class="k">全店總庫存</div><div class="v"><span id="invTotal">0</span><small>件</small></div></div>
+      <div><div class="k">專任出租案</div><div class="v"><span id="invExcl">0</span><small>件</small></div></div>
+      <div><div class="k">一般出租案</div><div class="v"><span id="invGenl">0</span><small>件</small></div></div>
+      <div><div class="k">包租案</div><div class="v"><span id="invLease">0</span><small>件</small></div></div>
+      <div><div class="k">代管案</div><div class="v"><span id="invMgmt">0</span><small>件</small></div></div>
+      <div><div class="k">類型未填</div><div class="v"><span id="invUntyped">0</span><small>件</small></div><div class="h must">Ragic 委託類型空白，請補</div></div>
+    </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-      <section class="bg-white rounded-2xl p-8 shadow-sm border border-slate-100">
-        <div class="flex items-baseline justify-between mb-6 flex-wrap gap-2">
-          <h2 class="text-xl font-bold text-slate-900">🎯 新進案件排行　<span class="text-sm font-normal text-slate-400">自己接來的（不含包租/代管）</span></h2>
-          <span id="invNewKpi" class="text-sm font-semibold text-slate-500"></span>
-        </div>
-        <div id="invRanking" class="space-y-3"></div>
+    <div class="two">
+      <section class="sect">
+        <div class="sect-h"><h2>新進案件排行</h2><span class="c">自己接來的（不含包租／代管）</span><span id="invNewKpi" class="c end"></span></div>
+        <div id="invRanking" class="sect-b"></div>
       </section>
-      <section class="bg-white rounded-2xl p-8 shadow-sm border border-slate-100">
-        <h2 class="text-xl font-bold text-slate-900 mb-6">📊 委託類型分佈</h2>
-        <div class="relative" style="height:260px"><canvas id="invTypeChart"></canvas></div>
+      <section class="sect">
+        <div class="sect-h"><h2>委託類型分佈</h2></div>
+        <div class="sect-b"><div class="chart" style="height:260px"><canvas id="invTypeChart" role="img" aria-label="每種委託類型的件數"></canvas></div></div>
       </section>
     </div>
 
-    <section class="bg-white rounded-2xl p-8 shadow-sm border border-slate-100 mb-6">
-      <h2 class="text-xl font-bold text-slate-900 mb-6">📦 包租/代管案件排行　<span class="text-sm font-normal text-slate-400">公司案源</span></h2>
-      <div id="invMgmtRanking" class="space-y-3"></div>
+    <section class="sect">
+      <div class="sect-h"><h2>包租／代管案件排行</h2><span class="c">公司案源；點一個人看他的案件</span></div>
+      <div id="invMgmtRanking" class="sect-b"></div>
     </section>
 
-    <section class="bg-white rounded-2xl p-8 shadow-sm border border-slate-100">
-      <div class="flex flex-wrap items-center gap-3 mb-4">
-        <h2 class="text-xl font-bold text-slate-900">📋 庫存明細</h2>
-        <div class="flex flex-wrap gap-2 ml-auto">
-          <span class="chip px-3 py-1.5 bg-slate-100 rounded-full text-sm font-medium active" data-inv-type="all">全部</span>
-          <span class="chip px-3 py-1.5 bg-slate-100 rounded-full text-sm font-medium" data-inv-type="專任出租案">專任</span>
-          <span class="chip px-3 py-1.5 bg-slate-100 rounded-full text-sm font-medium" data-inv-type="一般出租案">一般</span>
-          <span class="chip px-3 py-1.5 bg-slate-100 rounded-full text-sm font-medium" data-inv-type="包租案">包租</span>
-          <span class="chip px-3 py-1.5 bg-slate-100 rounded-full text-sm font-medium" data-inv-type="代管案">代管</span>
-          <span class="chip px-3 py-1.5 bg-slate-100 rounded-full text-sm font-medium" data-inv-type="帶看同意">帶看同意</span>
-          <span class="chip px-3 py-1.5 bg-slate-100 rounded-full text-sm font-medium" data-inv-type="社會住宅">社會住宅</span>
-        </div>
+    <section class="sect">
+      <div class="sect-h"><h2>庫存明細</h2><span class="c">上架越久排越前面，超過 90 天標橘色</span></div>
+      <div class="sect-b fchips slide">
+        <button type="button" class="fchip active" data-inv-type="all">全部</button>
+        <button type="button" class="fchip" data-inv-type="專任出租案">專任</button>
+        <button type="button" class="fchip" data-inv-type="一般出租案">一般</button>
+        <button type="button" class="fchip" data-inv-type="包租案">包租</button>
+        <button type="button" class="fchip" data-inv-type="代管案">代管</button>
+        <button type="button" class="fchip" data-inv-type="帶看同意">帶看同意</button>
+        <button type="button" class="fchip" data-inv-type="社會住宅">社會住宅</button>
       </div>
-      <p class="text-sm text-slate-400 mb-4">依上架天數排序，超過 90 天標橘色</p>
-      <div id="invDetail" class="overflow-x-auto"></div>
-    </section>
-  </div>
-
-  <!-- ── 開發追蹤 ── -->
-  <div class="tab-panel" id="panel-outreach">
-    <section class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 mb-6">
-      <div class="flex flex-wrap items-center gap-3">
-        <div class="flex items-center gap-2">
-          <label class="text-sm text-slate-500">起</label>
-          <input id="oStart" type="date" class="border border-slate-200 rounded-lg px-3 py-2 text-sm">
-        </div>
-        <div class="flex items-center gap-2">
-          <label class="text-sm text-slate-500">迄</label>
-          <input id="oEnd" type="date" class="border border-slate-200 rounded-lg px-3 py-2 text-sm">
-        </div>
-        <div class="flex flex-wrap gap-2 ml-auto">
-          <span class="chip px-3 py-1.5 bg-slate-100 rounded-full text-sm font-medium" data-o="thisWeek">本週</span>
-          <span class="chip px-3 py-1.5 bg-slate-100 rounded-full text-sm font-medium" data-o="lastWeek">上週</span>
-          <span class="chip px-3 py-1.5 bg-slate-100 rounded-full text-sm font-medium" data-o="thisMonth">本月</span>
-          <span class="chip px-3 py-1.5 bg-slate-100 rounded-full text-sm font-medium" data-o="lastMonth">上個月</span>
-          <span class="chip px-3 py-1.5 bg-slate-100 rounded-full text-sm font-medium" data-o="all">全部</span>
-        </div>
-      </div>
-    </section>
-
-    <section class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-6">
-      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
-        <div class="text-slate-500 text-sm mb-1">區間開發總數</div>
-        <div class="flex items-baseline gap-2">
-          <div id="oTotal" class="text-5xl font-black text-blue-600">0</div>
-          <div class="text-slate-400">筆</div>
-        </div>
-      </div>
-      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
-        <div class="text-slate-500 text-sm mb-1">已接委託</div>
-        <div class="flex items-baseline gap-2">
-          <div id="oAccepted" class="text-5xl font-black text-emerald-600">0</div>
-          <div class="text-slate-400">筆</div>
-        </div>
-      </div>
-      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
-        <div class="text-slate-500 text-sm mb-1">轉化率</div>
-        <div class="flex items-baseline gap-2">
-          <div id="oRate" class="text-5xl font-black text-purple-600">0</div>
-          <div class="text-slate-400">%</div>
-        </div>
-      </div>
-    </section>
-
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-      <section class="bg-white rounded-2xl p-8 shadow-sm border border-slate-100">
-        <h2 class="text-xl font-bold text-slate-900 mb-6">🏆 開發王</h2>
-        <div id="oDevRanking" class="space-y-3"></div>
-      </section>
-      <section class="bg-white rounded-2xl p-8 shadow-sm border border-slate-100">
-        <h2 class="text-xl font-bold text-slate-900 mb-6">🏆 轉化王　<span class="text-sm font-normal text-slate-400">開發→接案轉化率</span></h2>
-        <div id="oConvRanking" class="space-y-3"></div>
-      </section>
-    </div>
-
-    <section class="bg-white rounded-2xl p-8 shadow-sm border border-slate-100">
-      <h2 class="text-xl font-bold text-slate-900 mb-4">📋 開發明細　<span class="text-sm font-normal text-slate-400">🟢 資料完整 🟡 部分 🔴 待補</span></h2>
-      <div id="oDetail" class="overflow-x-auto"></div>
-    </section>
-  </div>
-
-  <!-- ── 客戶來源 ── -->
-  <div class="tab-panel" id="panel-clients">
-    <section class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 mb-6">
-      <div class="flex flex-wrap items-center gap-3">
-        <div class="flex items-center gap-2">
-          <label class="text-sm text-slate-500">起</label>
-          <input id="clStart" type="date" class="border border-slate-200 rounded-lg px-3 py-2 text-sm">
-        </div>
-        <div class="flex items-center gap-2">
-          <label class="text-sm text-slate-500">迄</label>
-          <input id="clEnd" type="date" class="border border-slate-200 rounded-lg px-3 py-2 text-sm">
-        </div>
-        <div class="flex flex-wrap gap-2 ml-auto">
-          <span class="chip px-3 py-1.5 bg-slate-100 rounded-full text-sm font-medium" data-cl="thisWeek">本週</span>
-          <span class="chip px-3 py-1.5 bg-slate-100 rounded-full text-sm font-medium" data-cl="lastWeek">上週</span>
-          <span class="chip px-3 py-1.5 bg-slate-100 rounded-full text-sm font-medium" data-cl="thisMonth">本月</span>
-          <span class="chip px-3 py-1.5 bg-slate-100 rounded-full text-sm font-medium" data-cl="lastMonth">上個月</span>
-          <span class="chip px-3 py-1.5 bg-slate-100 rounded-full text-sm font-medium" data-cl="all">全部</span>
-        </div>
-      </div>
-    </section>
-
-    <section class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
-      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
-        <div class="text-slate-500 text-sm mb-1">區間客戶總數</div>
-        <div class="flex items-baseline gap-2">
-          <div id="clTotal" class="text-5xl font-black text-blue-600">0</div>
-          <div class="text-slate-400">人</div>
-        </div>
-      </div>
-      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
-        <div class="text-slate-500 text-sm mb-1">參與業務</div>
-        <div class="flex items-baseline gap-2">
-          <div id="clStaff" class="text-5xl font-black text-emerald-600">0</div>
-          <div class="text-slate-400">人</div>
-        </div>
-      </div>
-    </section>
-
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-      <section class="bg-white rounded-2xl p-8 shadow-sm border border-slate-100">
-        <h2 class="text-xl font-bold text-slate-900 mb-6">🏆 客戶王</h2>
-        <div id="clRanking" class="space-y-3"></div>
-      </section>
-      <section class="bg-white rounded-2xl p-8 shadow-sm border border-slate-100">
-        <h2 class="text-xl font-bold text-slate-900 mb-6">📊 來源分佈</h2>
-        <div class="relative" style="height:260px"><canvas id="clSourceChart"></canvas></div>
-      </section>
-    </div>
-
-    <section class="bg-white rounded-2xl p-8 shadow-sm border border-slate-100">
-      <h2 class="text-xl font-bold text-slate-900 mb-4">📋 客戶明細</h2>
-      <div id="clDetail" class="overflow-x-auto"></div>
+      <div id="invDetail" class="tbl-wrap"></div>
     </section>
   </div>
 
   <!-- ── 591 廣告 ── -->
-  <div class="tab-panel" id="panel-ad591">
-    <!-- Hero 單卡 -->
-    <section class="mb-6">
-      <div class="bg-gradient-to-br from-blue-50 via-sky-50 to-indigo-50 rounded-2xl p-6 shadow-sm border border-sky-200 relative overflow-hidden">
-        <div class="absolute top-0 right-0 w-48 h-48 bg-sky-400/10 rounded-full blur-3xl -mr-24 -mt-24"></div>
-        <div class="relative flex items-center gap-2 mb-2">
-          <span class="text-2xl">⏳</span>
-          <span class="font-bold text-lg text-sky-900">今日到期（24h 內）</span>
-        </div>
-        <div class="relative flex items-baseline gap-2 mb-2">
-          <div id="adHeroExpiring" class="text-7xl font-black text-sky-700 leading-none">—</div>
-          <div class="text-sky-800 font-semibold text-lg">筆</div>
-        </div>
-        <p class="relative text-xs text-sky-700/80 mb-2">系統到期時會自動下架，看看要不要主動續刊或改補新</p>
-        <div id="adHeroExpiringOwners" class="relative text-sky-900 text-sm font-medium min-h-[1.5rem]"></div>
-      </div>
+  <div class="tab-panel" id="panel-ad591" role="tabpanel" aria-label="591 廣告">
+    <div class="kpis">
+      <div class="wide"><div class="k">今日到期（24 小時內）</div><div class="v"><span id="adHeroExpiring">—</span><small>筆</small></div><div id="adHeroExpiringOwners" class="h must"></div></div>
+      <div><div class="k">在刊</div><div id="adKpiActive" class="v">0</div></div>
+      <div><div class="k">空位</div><div id="adKpiVacant" class="v">0</div></div>
+      <div><div class="k">精選</div><div id="adKpiFeatured" class="v">0</div></div>
+      <div><div class="k">置頂</div><div id="adKpiTopped" class="v">0</div></div>
+    </div>
+
+    <section class="sect">
+      <div class="sect-h"><h2>今日到期明細</h2><span id="adExpiringCount" class="c"></span><span class="c">系統到期時會自動下架，看看要不要主動續刊或改補新</span></div>
+      <div id="adExpiringGroups" class="sect-b"></div>
     </section>
 
-    <!-- KPI 4 格 -->
-    <section class="grid grid-cols-2 md:grid-cols-4 gap-5 mb-6">
-      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
-        <div class="text-slate-500 text-sm mb-1">🏠 在刊</div>
-        <div id="adKpiActive" class="text-5xl font-black text-blue-600">0</div>
-      </div>
-      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
-        <div class="text-slate-500 text-sm mb-1">🪹 空位</div>
-        <div id="adKpiVacant" class="text-5xl font-black text-amber-600">0</div>
-      </div>
-      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
-        <div class="text-slate-500 text-sm mb-1">⭐ 精選</div>
-        <div id="adKpiFeatured" class="text-5xl font-black text-amber-500">0</div>
-      </div>
-      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
-        <div class="text-slate-500 text-sm mb-1">⚡ 置頂</div>
-        <div id="adKpiTopped" class="text-5xl font-black text-pink-600">0</div>
-      </div>
+    <section class="sect">
+      <div class="sect-h"><h2>套餐版位</h2><div class="legend end"><span><i class="ok"></i>在刊</span><span><i class="warn"></i>空位</span><span><i class="bad"></i>到期</span></div></div>
+      <div id="adPackageList" class="sect-b packs"></div>
     </section>
 
-    <!-- 套餐版位 -->
-    <section class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 mb-6">
-      <div class="flex items-center justify-between mb-4">
-        <h2 class="text-xl font-bold text-slate-900">📦 套餐版位</h2>
-        <span class="text-xs text-slate-500">在刊 / 容量</span>
-      </div>
-      <div id="adPackageList" class="grid grid-cols-2 md:grid-cols-4 gap-4"></div>
+    <section class="sect">
+      <div class="sect-h"><h2>負責人記分板</h2><span id="adOwnerCount" class="c"></span><span class="c">在刊多的排前面</span></div>
+      <div class="tbl-wrap"><table class="lt">
+        <thead><tr><th class="rank">名次</th><th>負責人</th><th class="num">在刊</th><th class="num">今日到期</th></tr></thead>
+        <tbody id="adOwnerBoard"></tbody>
+      </table></div>
     </section>
 
-    <!-- 負責人記分板 -->
-    <section class="bg-white rounded-2xl p-8 shadow-sm border border-slate-100 mb-6">
-      <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
-        <div>
-          <h2 class="text-xl font-bold text-slate-900">🏆 負責人記分板</h2>
-          <p class="text-xs text-slate-500 mt-0.5">按在刊數排序，呈現當下各業務的版位使用情況</p>
-        </div>
-        <span id="adOwnerCount" class="text-xs text-slate-500 font-semibold"></span>
-      </div>
-      <div class="hidden md:grid grid-cols-[48px_1fr_96px_112px] items-center gap-3 pb-2 mb-1 border-b-2 border-slate-100 text-xs text-slate-500 font-bold uppercase tracking-wider">
-        <div></div>
-        <div>負責人</div>
-        <div class="text-center">在刊</div>
-        <div class="text-center">今日到期</div>
-      </div>
-      <div id="adOwnerBoard" class="divide-y divide-slate-100"></div>
+    <section class="sect">
+      <div class="sect-h"><h2>全部在刊物件</h2><span id="adAllItemsCount" class="c"></span></div>
+      <div id="adOwnerFilter" class="sect-b fchips slide"></div>
+      <div id="adAllItemsList" class="sect-b ads"></div>
     </section>
 
-    <!-- 24h 到期明細 -->
-    <section class="bg-white rounded-2xl p-8 shadow-sm border border-slate-100 mb-6">
-      <div class="flex items-center justify-between mb-4">
-        <h2 class="text-xl font-bold text-slate-900">⏳ 今日到期明細</h2>
-        <span id="adExpiringCount" class="text-xs text-slate-500 font-semibold"></span>
+    <section class="sect">
+      <div class="sect-h"><h2>精選／置頂明細</h2><span id="adFeaturedCount" class="c"></span></div>
+      <div class="sect-b">
+        <div id="adToppedSection" class="ads grp"></div>
+        <div id="adFeaturedSection" class="ads grp"></div>
       </div>
-      <div id="adExpiringGroups" class="space-y-5"></div>
-    </section>
-
-    <!-- 全部在刊 -->
-    <section class="bg-white rounded-2xl p-8 shadow-sm border border-slate-100 mb-6">
-      <div class="flex items-center justify-between mb-4">
-        <h2 class="text-xl font-bold text-slate-900">📑 全部在刊物件</h2>
-        <span id="adAllItemsCount" class="text-xs text-slate-500 font-semibold"></span>
-      </div>
-      <div id="adOwnerFilter" class="flex flex-wrap gap-1.5 mb-4"></div>
-      <div id="adAllItemsList" class="space-y-1"></div>
-    </section>
-
-    <!-- 精選置頂 -->
-    <section class="bg-white rounded-2xl p-8 shadow-sm border border-slate-100 mb-6">
-      <div class="flex items-center justify-between mb-4">
-        <h2 class="text-xl font-bold text-slate-900">⭐ 精選 / 置頂明細</h2>
-        <span id="adFeaturedCount" class="text-xs text-slate-500 font-semibold"></span>
-      </div>
-      <div id="adToppedSection" class="mb-4"></div>
-      <div id="adFeaturedSection"></div>
     </section>
   </div>
 
-  <footer class="text-center text-slate-400 text-xs py-6">
-    資料每 15 分鐘自動更新（同仁登入後才看得到）　•　窩的家系統部
+  <!-- ── 開發追蹤 ── -->
+  <div class="tab-panel" id="panel-outreach" role="tabpanel" aria-label="開發追蹤">
+    <div class="bar">
+      <div class="fchips even five">
+        <button type="button" class="fchip" data-o="thisMonth">本月</button>
+        <button type="button" class="fchip" data-o="lastMonth">上月</button>
+        <button type="button" class="fchip" data-o="thisWeek">本週</button>
+        <button type="button" class="fchip" data-o="lastWeek">上週</button>
+        <button type="button" class="fchip" data-o="all">全部</button>
+      </div>
+      <label>從 <input id="oStart" type="date"></label>
+      <label>到 <input id="oEnd" type="date"></label>
+      <details class="how"><summary>怎麼算</summary>
+        <p>看業務主動去找屋主幾次、有多少變成委託。轉化率＝已接委託 ÷ 開發總數。</p>
+        <p>完整度是屋主物件資料填得齊不齊：完整、部分、待補。</p>
+      </details>
+    </div>
+
+    <div class="kpis">
+      <div><div class="k">區間開發總數</div><div class="v"><span id="oTotal">0</span><small>筆</small></div></div>
+      <div><div class="k">已接委託</div><div class="v"><span id="oAccepted">0</span><small>筆</small></div></div>
+      <div><div class="k">轉化率</div><div class="v"><span id="oRate">0</span><small>%</small></div></div>
+    </div>
+
+    <div class="two">
+      <section class="sect">
+        <div class="sect-h"><h2>開發王</h2></div>
+        <div id="oDevRanking" class="sect-b"></div>
+      </section>
+      <section class="sect">
+        <div class="sect-h"><h2>轉化王</h2><span class="c">開發後接到委託的比例</span></div>
+        <div id="oConvRanking" class="sect-b"></div>
+      </section>
+    </div>
+
+    <section class="sect">
+      <div class="sect-h"><h2>開發明細</h2></div>
+      <div id="oDetail" class="tbl-wrap"></div>
+    </section>
+  </div>
+
+  <!-- ── 客戶來源 ── -->
+  <div class="tab-panel" id="panel-clients" role="tabpanel" aria-label="客戶來源">
+    <div class="bar">
+      <div class="fchips even five">
+        <button type="button" class="fchip" data-cl="thisMonth">本月</button>
+        <button type="button" class="fchip" data-cl="lastMonth">上月</button>
+        <button type="button" class="fchip" data-cl="thisWeek">本週</button>
+        <button type="button" class="fchip" data-cl="lastWeek">上週</button>
+        <button type="button" class="fchip" data-cl="all">全部</button>
+      </div>
+      <label>從 <input id="clStart" type="date"></label>
+      <label>到 <input id="clEnd" type="date"></label>
+    </div>
+
+    <div class="kpis">
+      <div><div class="k">區間客戶總數</div><div class="v"><span id="clTotal">0</span><small>人</small></div></div>
+      <div><div class="k">參與業務</div><div class="v"><span id="clStaff">0</span><small>人</small></div></div>
+    </div>
+
+    <div class="two">
+      <section class="sect">
+        <div class="sect-h"><h2>客戶王</h2></div>
+        <div id="clRanking" class="sect-b"></div>
+      </section>
+      <section class="sect">
+        <div class="sect-h"><h2>來源分佈</h2><span class="c">客戶從哪裡找到我們</span></div>
+        <div class="sect-b"><div class="chart" style="height:260px"><canvas id="clSourceChart" role="img" aria-label="每種來源的客戶人數"></canvas></div></div>
+      </section>
+    </div>
+
+    <section class="sect">
+      <div class="sect-h"><h2>客戶明細</h2></div>
+      <div id="clDetail" class="tbl-wrap"></div>
+    </section>
+  </div>
+
+  <!-- ── 業務分析 ── -->
+  <div class="tab-panel" id="panel-analysis" role="tabpanel" aria-label="業務分析">
+    <div class="bar">
+      <label class="pick">看哪一位
+        <select id="staffSelector">
+          <option value="">請選擇業務…</option>
+        </select>
+      </label>
+      <span id="staffLabel" class="sr-only" role="status"></span>
+    </div>
+
+    <div id="anaEmpty" class="sect none">
+      <p class="v mid">請選擇一位業務</p>
+      <p>選好之後，下面會出現他的業績、進案和接案習慣</p>
+    </div>
+
+    <div id="anaContent" class="stack hidden">
+
+      <section id="anaAlertSection" class="hidden" aria-label="要注意的事">
+        <div id="anaAlerts"></div>
+      </section>
+
+      <section class="sect">
+        <div class="sect-h">
+          <span class="muted">時間範圍</span><h2 id="anaRangeLabel">—</h2>
+          <span id="anaRangeStat" class="c"></span>
+        </div>
+        <div class="sect-b bar">
+          <div class="fchips">
+            <button type="button" class="fchip" data-ana-preset="thisMonth">本月</button>
+            <button type="button" class="fchip" data-ana-preset="lastMonth">上月</button>
+            <button type="button" class="fchip" data-ana-preset="3M">近 3 個月</button>
+            <button type="button" class="fchip" data-ana-preset="6M">近 6 個月</button>
+          </div>
+          <details class="how"><summary>其他月份、自己拉範圍</summary>
+            <div id="anaMonthChips" class="fchips"></div>
+            <div class="goal-f"><span>起始 <span id="anaStartLabel">—</span></span><span>結束 <span id="anaEndLabel">—</span></span></div>
+            <div class="dual-range">
+              <div class="rail"></div>
+              <div id="anaRangeHighlight" class="highlight" style="left:0;width:0%;"></div>
+              <input id="anaStartSlider" type="range" min="0" max="0" value="0" step="1" aria-label="起始月份" />
+              <input id="anaEndSlider" type="range" min="0" max="0" value="0" step="1" class="end-slider" aria-label="結束月份" />
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <div class="kpis six">
+        <div><div class="k">業績總和</div><div class="v"><span id="anaKpiTotal">0</span><small>元</small></div><div id="anaKpiTotalAvg" class="h">月均 — 元</div></div>
+        <div><div class="k">新開發業績</div><div class="v"><span id="anaKpiPerf">0</span><small>元</small></div><div id="anaKpiPerfAvg" class="h">月均 — 元</div></div>
+        <div><div class="k">續約業績</div><div class="v"><span id="anaKpiRenewal">0</span><small>元</small></div><div id="anaKpiRenewalAvg" class="h">月均 — 元</div></div>
+        <div><div class="k">代管業績</div><div class="v"><span id="anaKpiMgmt">0</span><small>元</small></div><div id="anaKpiMgmtAvg" class="h">月均 — 元</div></div>
+        <div><div class="k">進案件數</div><div class="v"><span id="anaKpiIntake">0</span><small>件</small></div><div id="anaKpiIntakeAvg" class="h">月均 — 件</div></div>
+        <div><div class="k">最近進案距今</div><div class="v"><span id="anaKpiActive">—</span><small>天前</small></div><div id="anaKpiSilence" class="h">歷史最長空窗 — 天</div></div>
+      </div>
+
+      <div id="anaBioCard" class="kpis">
+        <div><div class="k">到職日</div><div id="anaBioOnboard" class="v mid">—</div></div>
+        <div><div class="k">在職年資</div><div id="anaBioTenure" class="v mid">—</div></div>
+        <div class="wide"><div class="k">累積總業績（含三類，自入職）</div><div id="anaBioTotal" class="v mid">—</div></div>
+      </div>
+
+      <section class="sect">
+        <div class="sect-h"><h2>每月業績和進案件數</h2><span class="c">長條是業績（新開發、續約、代管），折線是進案件數</span></div>
+        <div class="sect-b"><div class="chart" style="height:320px"><canvas id="anaTrendChart" role="img" aria-label="每月業績長條和進案件數折線"></canvas></div><p id="anaOnboardNote" class="h"></p></div>
+      </section>
+
+      <div class="two">
+        <section class="sect">
+          <div class="sect-h"><h2>房型偏好</h2></div>
+          <div class="sect-b"><div class="chart" style="height:240px"><canvas id="anaLayoutChart" role="img" aria-label="每種房型的件數"></canvas></div></div>
+        </section>
+        <section class="sect">
+          <div class="sect-h"><h2>委託類別</h2></div>
+          <div class="sect-b"><div class="chart" style="height:240px"><canvas id="anaLeaseChart" role="img" aria-label="每種委託類別的件數"></canvas></div></div>
+        </section>
+        <section class="sect">
+          <div class="sect-h"><h2>最常接案的區域</h2><span class="c">前 5 名</span></div>
+          <div id="anaDistrict" class="sect-b"></div>
+        </section>
+        <section class="sect">
+          <div class="sect-h"><h2>月租多少的案子</h2></div>
+          <div id="anaPriceBand" class="sect-b"></div>
+        </section>
+      </div>
+
+      <div class="kpis">
+        <div><div class="k">平均月租</div><div class="v"><span id="anaRentAvg">0</span><small>元</small></div></div>
+        <div><div class="k">中間月租（由低到高排，正中間那一件）</div><div class="v"><span id="anaRentMed">0</span><small>元</small></div></div>
+      </div>
+
+      <div class="two">
+        <section class="sect">
+          <div class="sect-h"><h2>最常一起接案的人</h2><span class="c">前 3 名</span></div>
+          <div id="anaPartners" class="sect-b"></div>
+        </section>
+        <section class="sect">
+          <div class="sect-h"><h2>自己接和一起接</h2></div>
+          <div class="sect-b"><div class="chart" style="height:120px"><canvas id="anaCollabChart" role="img" aria-label="獨立接案和協作接案的件數"></canvas></div><p id="anaCollabNote" class="h"></p></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 資料比對 ── -->
+  <div class="tab-panel" id="panel-compare" role="tabpanel" aria-label="資料比對">
+    <div class="bar">
+      <div id="cMonthChips" class="fchips"></div>
+      <details class="how"><summary>怎麼比</summary>
+        <p>比對 <strong>Ragic 收款紀錄</strong>和<strong>珊珊 GSheet（OB 業績表）</strong>，找出漏填或資料不一致。</p>
+        <p>Ragic 多＝有收款但珊珊表未更新；GSheet 多＝有業績但未 key in Ragic；未 key in＝僅在 GSheet，Ragic 完全缺失</p>
+      </details>
+    </div>
+    <section class="sect">
+      <div class="sect-h"><h2>比對結果</h2><span id="cSummary" class="c"></span></div>
+      <div id="cTable" class="tbl-wrap"></div>
+    </section>
+  </div>
+
+  <!-- ── 數字來源（每個數字從哪張表、怎麼算） ── -->
+  <div class="tab-panel" id="panel-sources" role="tabpanel" aria-label="數字來源">
+    <section class="sect">
+      <div class="sect-h"><h2>數字來源對照</h2><span id="srcRange" class="c"></span></div>
+      <div id="srcBody" class="tbl-wrap"></div>
+    </section>
+  </div>
+
+  <footer>
+    <div>資料每 15 分鐘自動更新（同仁登入後才看得到）</div><div>窩的家系統部</div>
+    <div id="loadNote"></div>
   </footer>
-</div>
+</main>
 
 <script>
 // ════════════════════════════════════════════════════════════════════
@@ -1254,7 +1054,7 @@ function setProgress(label) {
   const bar = document.getElementById('progressBar');
   const detail = document.getElementById('loadingDetail');
   if (bar) bar.style.width = pct + '%';
-  if (detail) detail.textContent = `✓ ${label}（${_loadDone}/${_loadTotal}）`;
+  if (detail) detail.textContent = `${label}（${_loadDone}/${_loadTotal}）`;
 }
 
 function snapshotLabel() {
@@ -1288,7 +1088,7 @@ async function fetchAllData() {
   // FIX-2026-04-28-591-render-guard: fetch 完成後 trigger render，否則資料來了 panel 也不更新
   StaffGate.fetch('/dash591').then(r => r.ok ? r.json() : null).catch(() => null).then(r => { AD591 = r; if (typeof renderAd591 === 'function') try { renderAd591(); } catch(_) {} });
 
-  document.getElementById('loadingText').textContent = '資料轉換中…';
+  document.getElementById('loadingText').textContent = '快好了，正在整理數字…';
   document.getElementById('progressBar').style.width = '100%';
 
   INTAKE    = toIntakeRecords(rawIntake);
@@ -1441,7 +1241,7 @@ function renderGoalPanel(raw) {
   const totalCases = document.getElementById('goalTotalCases');
 
   if (!titleEl) return;
-  titleEl.textContent = `📋 ${monthNum}月業績目標`;
+  titleEl.textContent = `${monthNum}月業績目標`;
 
   // 過濾當月資料
   const recs = Object.values(raw || {}).filter(r => {
@@ -1499,9 +1299,9 @@ function renderGoalPanel(raw) {
     const perfStr  = perf  % 1 === 0 ? `${perf} 萬`  : `${perf} 萬`;
     const casesStr = cases % 1 === 0 ? `${cases} 間` : `${cases} 間`;
     return `<tr>` +
-      `<td class="py-2 pr-4 text-slate-700">${name}</td>` +
-      `<td class="text-right py-2 px-4 text-slate-900 font-medium">${perfStr}</td>` +
-      `<td class="text-right py-2 pl-4 text-slate-600">${casesStr}</td>` +
+      `<td class="nm">${name}</td>` +
+      `<td class="num">${perfStr}</td>` +
+      `<td class="num">${casesStr}</td>` +
       `</tr>`;
   }).join('');
 
@@ -1511,7 +1311,7 @@ function renderGoalPanel(raw) {
   const casesDisplay = totalCasesSum % 1 === 0 ? `${totalCasesSum} 間` : `${totalCasesSum} 間`;
   totalPerf.textContent  = perfDisplay;
   totalCases.textContent = casesDisplay;
-  summaryEl.innerHTML    = `合計 <b>${perfDisplay}</b> ／ <b>${casesDisplay}</b>　大家加油 💪`;
+  summaryEl.innerHTML    = `合計 <b>${perfDisplay}</b> ／ <b>${casesDisplay}</b>　大家加油`;
 
   tableDiv.classList.remove('hidden');
   emptyDiv.classList.add('hidden');
@@ -1530,14 +1330,14 @@ function renderGoalUnfilled(filledNames, monthNum) {
   const unfilled = [...ACTIVE_STAFF].filter(n => !filledNames.has(n)).sort();
 
   if (unfilled.length === 0) {
-    titleEl.className = 'text-sm font-bold text-emerald-700 mb-2';
-    titleEl.textContent = `✅ 全員已填寫${monthNum}月目標`;
+    titleEl.className = 't-ok';
+    titleEl.textContent = `全員已填寫${monthNum}月目標`;
     listEl.innerHTML = '';
   } else {
-    titleEl.className = 'text-sm font-bold text-orange-700 mb-2';
-    titleEl.textContent = `⚠️ 尚未填寫 ${monthNum}月目標（${unfilled.length} 人）`;
+    titleEl.className = 't-warn';
+    titleEl.textContent = `尚未填寫 ${monthNum}月目標（${unfilled.length} 人）`;
     listEl.innerHTML = unfilled
-      .map(n => `<span class="px-2.5 py-1 bg-orange-100 text-orange-800 text-xs font-semibold rounded-full">${esc(n)}</span>`)
+      .map(n => `<span class="chip warn">${esc(n)}</span>`)
       .join('');
   }
 }
@@ -1608,18 +1408,25 @@ const datePresets = {
   all:()=>[new Date(2020,0,1),new Date()],
 };
 
+// ── 畫面小元件 ──
+// 物件狀態標籤：紅＝要處理、橙＝注意、綠＝正常、藍＝資訊、灰＝其他
+const STATUS_TONE = {'代租中':'ok','已收定，可帶看':'info','已收定，等簽約':'info','整理中':'warn','維修中':'bad','即將開放':'info'};
+const statusChip = s => s ? `<span class="chip ${STATUS_TONE[s]||''}">${esc(s)}</span>` : '<span class="muted">—</span>';
+const NONE = t => `<div class="none">${t}</div>`;
+const dash = s => String(s ?? '').trim() ? esc(String(s).trim()) : '<span class="muted">—</span>';  // 空的寫灰色「—」
+const people = s => dash(s).replace('⚠️比例未填', '<span class="t-warn">比例未填</span>');
+// 排行的一列：名次、名字、右邊的數字、下面一條細長條
+function rankRow(i, name, value, pct, note = ''){
+  return `<div class="rk"><span class="rk-n">${i+1}</span><div class="rk-b"><div class="rk-t"><span class="nm">${esc(name)}${note}</span><span class="num">${value}</span></div><div class="track"><i style="width:${pct}%"></i></div></div></div>`;
+}
+// 達成率的顏色：達標綠、七成以上橙、其他紅
+const goalTone = (over, near) => over ? 'ok' : near ? 'warn' : 'bad';
+const noGoalRow = (name, text) => `<div class="rk muted"><span class="rk-n"></span><div class="rk-b"><div class="rk-t"><span>${esc(name)}</span><span class="num">${text}・無目標</span></div></div></div>`;
+
 function rankHtml(items, fmtVal, unit){
-  if(!items.length) return '<div class="text-center text-slate-400 py-8">此區間無資料</div>';
+  if(!items.length) return NONE('此區間無資料');
   const top = items[0][1]||1;
-  const medals=['medal-1','medal-2','medal-3'];
-  const icons=['🥇','🥈','🥉'];
-  return items.map(([name,n],i)=>{
-    const pct=Math.round(n/top*100);
-    const badge = i<3
-      ? `<span class="${medals[i]} w-10 h-10 rounded-full flex items-center justify-center font-black text-lg">${icons[i]}</span>`
-      : `<span class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-slate-400 bg-slate-100">${i+1}</span>`;
-    return `<div class="flex items-center gap-4">${badge}<div class="flex-1"><div class="flex justify-between mb-1"><span class="font-bold text-slate-800">${esc(name)}</span><span class="font-black text-slate-900">${fmtVal(n)} <span class="text-sm text-slate-400 font-normal">${unit}</span></span></div><div class="h-2 bg-slate-100 rounded-full overflow-hidden"><div class="bar h-full bg-gradient-to-r from-blue-500 to-indigo-500 rounded-full" style="width:${pct}%"></div></div></div></div>`;
-  }).join('');
+  return items.map(([name,n],i)=>rankRow(i, name, `<b>${fmtVal(n)}</b> <small>${unit}</small>`, Math.round(n/top*100))).join('');
 }
 
 // NOTE: MAY_TARGET hardcode removed 2026-06-10.
@@ -1635,35 +1442,8 @@ function isMayPeriod(start, end){
   return start <= monthEnd && end >= monthStart;
 }
 
-// ── 名次牌 helper ──
-function _rankBadge(i){
-  const medals=['medal-1','medal-2','medal-3'];
-  const icons=['🥇','🥈','🥉'];
-  return i < 3
-    ? `<span class="${medals[i]} w-10 h-10 rounded-full flex items-center justify-center font-black text-lg">${icons[i]}</span>`
-    : `<span class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-slate-400 bg-slate-100 text-sm">${i+1}</span>`;
-}
-
-// ── 子分頁 1「排行」：純比大小，單色 blue→indigo 漸層，相對寬度 ──
-function rankHtmlIntakeRank(items){
-  if(!items.length) return '<div class="text-center text-slate-400 py-8">此區間無資料</div>';
-  const top = items[0][1]||1;
-  return items.map(([name,n],i)=>{
-    const pct = Math.round(n / top * 100);
-    return `<div class="flex items-center gap-3">
-      ${_rankBadge(i)}
-      <div class="flex-1 min-w-0">
-        <div class="flex justify-between mb-1">
-          <span class="font-semibold text-slate-800 truncate">${esc(name)}</span>
-          <span class="font-black text-slate-900 ml-2 shrink-0">${fmtN(n)} <span class="text-xs text-slate-400 font-normal">間</span></span>
-        </div>
-        <div class="h-2 bg-slate-100 rounded-full overflow-hidden">
-          <div class="bar h-full bg-gradient-to-r from-blue-500 to-indigo-500 rounded-full" style="width:${pct}%"></div>
-        </div>
-      </div>
-    </div>`;
-  }).join('');
-}
+// ── 子分頁 1「排行」：純比大小 ──
+function rankHtmlIntakeRank(items){ return rankHtml(items, fmtN, '間'); }
 
 // ── 子分頁 2「委託達成率」：進度條寬度 = 達成率（capped 100%），語意三色 ──
 function rankHtmlIntakeGoal(items){
@@ -1681,7 +1461,7 @@ function rankHtmlIntakeGoal(items){
   const unionedItems = items.slice();
   Object.keys(goalMap).forEach(name => { if (!itemNames.has(name)) unionedItems.push([name, 0]); });
 
-  if(!unionedItems.length) return '<div class="text-center text-slate-400 py-8">此區間無資料</div>';
+  if(!unionedItems.length) return NONE('此區間無資料');
 
   // 分成：有目標（照達成率排序）、無目標（排最後灰字）
   const withTarget = unionedItems.filter(([name])=> goalMap[name] > 0);
@@ -1698,60 +1478,18 @@ function rankHtmlIntakeGoal(items){
     const pctAch = Math.min(Math.round(n / tCases * 100), 100);
     const over = n >= tCases;
     const near = !over && pctAch >= 70;
-    const barColor = over ? 'from-emerald-400 to-emerald-500' : near ? 'from-amber-400 to-amber-500' : 'from-rose-400 to-rose-500';
-    const badgeCls = over ? 'bg-emerald-100 text-emerald-700' : near ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-rose-700';
-    rows.push(`<div class="flex items-center gap-3">
-      ${_rankBadge(i)}
-      <div class="flex-1 min-w-0">
-        <div class="flex justify-between items-center mb-1">
-          <span class="font-semibold text-slate-800 truncate">${esc(name)}</span>
-          <div class="flex items-center gap-1.5 ml-2 shrink-0">
-            <span class="font-black text-slate-900">${fmtN(n)}<span class="text-xs text-slate-400 font-normal"> / ${fmtN(tCases)} 間</span></span>
-            <span class="text-xs font-bold px-2 py-0.5 rounded-full ${badgeCls}">${pctAch}%</span>
-          </div>
-        </div>
-        <div class="h-2.5 bg-slate-100 rounded-full overflow-hidden">
-          <div class="bar h-full bg-gradient-to-r ${barColor} rounded-full" style="width:${pctAch}%"></div>
-        </div>
-      </div>
-    </div>`);
+    rows.push(rankRow(i, name, `<b>${fmtN(n)}</b><small> / ${fmtN(tCases)} 間</small> <span class="t-${goalTone(over, near)}">${pctAch}%</span>`, pctAch));
   });
-  if(noTarget.length){
-    rows.push(`<div class="mt-3 pt-3 border-t border-slate-100">`);
-    noTarget.forEach(([name,n])=>{
-      rows.push(`<div class="flex items-center gap-3 opacity-50 py-1">
-        <span class="w-10 h-10 shrink-0"></span>
-        <div class="flex-1 min-w-0 flex justify-between items-center">
-          <span class="text-sm text-slate-500 truncate">${esc(name)}</span>
-          <span class="text-xs text-slate-400">${fmtN(n)} 間・無目標</span>
-        </div>
-      </div>`);
-    });
-    rows.push(`</div>`);
-  }
+  noTarget.forEach(([name,n])=>rows.push(noGoalRow(name, `${fmtN(n)} 間`)));
   return rows.join('');
 }
 
-// ── 子分頁 1「業績排行」：純比金額高低，單色 blue→indigo，相對寬度 ──
+// ── 子分頁 1「業績排行」：純比金額高低 ──
 function rankHtmlPerfRank(items){
-  if(!items.length) return '<div class="text-center text-slate-400 py-8">此區間無資料</div>';
+  if(!items.length) return NONE('此區間無資料');
   const top = items[0][1]||1;
   const fmtWan = v => (v / 10000).toFixed(1).replace(/\.0$/,'') + ' 萬';
-  return items.map(([name,n],i)=>{
-    const pct = Math.round(n / top * 100);
-    return `<div class="flex items-center gap-3">
-      ${_rankBadge(i)}
-      <div class="flex-1 min-w-0">
-        <div class="flex justify-between mb-1">
-          <span class="font-semibold text-slate-800 truncate">${esc(name)}</span>
-          <span class="font-black text-slate-900 ml-2 shrink-0">${fmtWan(n)}</span>
-        </div>
-        <div class="h-2 bg-slate-100 rounded-full overflow-hidden">
-          <div class="bar h-full bg-gradient-to-r from-blue-500 to-indigo-500 rounded-full" style="width:${pct}%"></div>
-        </div>
-      </div>
-    </div>`;
-  }).join('');
+  return items.map(([name,n],i)=>rankRow(i, name, `<b>${fmtWan(n)}</b>`, Math.round(n / top * 100))).join('');
 }
 
 // ── 子分頁 2「業績達成率」：進度條寬度 = 達成率（capped 100%），語意三色 ──
@@ -1771,7 +1509,7 @@ function rankHtmlPerfGoal(items){
   const unionedItems = items.slice();
   Object.keys(goalMap).forEach(name => { if (!itemNames.has(name)) unionedItems.push([name, 0]); });
 
-  if(!unionedItems.length) return '<div class="text-center text-slate-400 py-8">此區間無資料</div>';
+  if(!unionedItems.length) return NONE('此區間無資料');
 
   const withTarget = unionedItems.filter(([name])=> goalMap[name] > 0);
   const noTarget   = unionedItems.filter(([name])=> !goalMap[name] || goalMap[name] === 0);
@@ -1787,37 +1525,9 @@ function rankHtmlPerfGoal(items){
     const pctAch = Math.min(Math.round(n / target * 100), 100);
     const over = n >= target;
     const near = !over && pctAch >= 70;
-    const barColor = over ? 'from-emerald-400 to-emerald-500' : near ? 'from-amber-400 to-amber-500' : 'from-rose-400 to-rose-500';
-    const badgeCls = over ? 'bg-emerald-100 text-emerald-700' : near ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-rose-700';
-    rows.push(`<div class="flex items-center gap-3">
-      ${_rankBadge(i)}
-      <div class="flex-1 min-w-0">
-        <div class="flex justify-between items-center mb-1">
-          <span class="font-semibold text-slate-800 truncate">${esc(name)}</span>
-          <div class="flex items-center gap-1.5 ml-2 shrink-0">
-            <span class="font-black text-slate-900">${fmtWan(n)}<span class="text-xs text-slate-400 font-normal"> / ${tRevWan} 萬</span></span>
-            <span class="text-xs font-bold px-2 py-0.5 rounded-full ${badgeCls}">${pctAch}%</span>
-          </div>
-        </div>
-        <div class="h-2.5 bg-slate-100 rounded-full overflow-hidden">
-          <div class="bar h-full bg-gradient-to-r ${barColor} rounded-full" style="width:${pctAch}%"></div>
-        </div>
-      </div>
-    </div>`);
+    rows.push(rankRow(i, name, `<b>${fmtWan(n)}</b><small> / ${tRevWan} 萬</small> <span class="t-${goalTone(over, near)}">${pctAch}%</span>`, pctAch));
   });
-  if(noTarget.length){
-    rows.push(`<div class="mt-3 pt-3 border-t border-slate-100">`);
-    noTarget.forEach(([name,n])=>{
-      rows.push(`<div class="flex items-center gap-3 opacity-50 py-1">
-        <span class="w-10 h-10 shrink-0"></span>
-        <div class="flex-1 min-w-0 flex justify-between items-center">
-          <span class="text-sm text-slate-500 truncate">${esc(name)}</span>
-          <span class="text-xs text-slate-400">${fmtWan(n)}・無目標</span>
-        </div>
-      </div>`);
-    });
-    rows.push(`</div>`);
-  }
+  noTarget.forEach(([name,n])=>rows.push(noGoalRow(name, fmtWan(n))));
   return rows.join('');
 }
 
@@ -1831,11 +1541,8 @@ const _rankTabState = { intake: 'rank', perf: 'rank' };
 // ── 切換子分頁並重渲染 ──
 function switchRankTab(card, tab){
   _rankTabState[card] = tab;
-  // 更新 pill 樣式
-  const active   = document.getElementById(card + 'Tab' + (tab==='rank'?'Rank':'Goal'));
-  const inactive = document.getElementById(card + 'Tab' + (tab==='rank'?'Goal':'Rank'));
-  if(active){   active.className   = 'rank-tab-btn px-3 py-1 rounded-full bg-white text-slate-900 shadow-sm transition-all'; }
-  if(inactive){ inactive.className = 'rank-tab-btn px-3 py-1 rounded-full text-slate-500 transition-all'; }
+  document.getElementById(card + 'TabRank').classList.toggle('active', tab === 'rank');
+  document.getElementById(card + 'TabGoal').classList.toggle('active', tab === 'goal');
   // 重渲染對應排行榜
   _rerenderRankCard(card);
 }
@@ -1874,14 +1581,14 @@ function buildStaffSelector(){
   }
   sel.addEventListener('change',()=>{
     curStaff = sel.value;
-    document.getElementById('staffLabel').textContent = curStaff ? `🔬 業務分析選定：${curStaff}` : '';
+    document.getElementById('staffLabel').textContent = curStaff ? `業務分析選定：${curStaff}` : '';
     refreshAll();
     const url = new URL(window.location);
     if(curStaff) url.searchParams.set('staff', curStaff);
     else url.searchParams.delete('staff');
     history.replaceState(null, '', url);
   });
-  if(curStaff) document.getElementById('staffLabel').textContent = `🔬 業務分析選定：${curStaff}`;
+  if(curStaff) document.getElementById('staffLabel').textContent = `業務分析選定：${curStaff}`;
 }
 
 function refreshAll(){
@@ -1906,92 +1613,61 @@ function renderAd591(){
     };
     set('adHeroExpiring', '—');
     set('adHeroDisappeared', '—');
-    set('adHeroExpiringOwners', '<span class="text-slate-500">資料尚未生成，請稍後再試</span>', true);
+    set('adHeroExpiringOwners', '資料尚未生成，請稍後再試', true);
     return;
   }
   const d = AD591, s = d.summary;
 
   document.getElementById('adHeroExpiring').textContent = s.total_expiring;
-  document.getElementById('adHeroExpiringOwners').innerHTML = ad591TopOwners(d.expiring, '✓ 今天沒有到期的物件');
+  document.getElementById('adHeroExpiringOwners').innerHTML = ad591TopOwners(d.expiring, '今天沒有到期的物件');
+  document.getElementById('adHeroExpiring').className = s.total_expiring > 0 ? 't-bad' : '';
 
   document.getElementById('adKpiActive').textContent = s.total_active;
   document.getElementById('adKpiVacant').textContent = s.total_vacant;
   document.getElementById('adKpiFeatured').textContent = s.featured_count;
   document.getElementById('adKpiTopped').textContent = (s.super_top_count||0) + (s.normal_top_count||0);
 
-  // 套餐卡片：stacked bar（綠=在刊、黃=空位、紅=到期），去掉易誤解的分母
+  // 套餐：一條長條分三段（綠=在刊、橙=空位、紅=到期）
   document.getElementById('adPackageList').innerHTML = d.packages.map(p=>{
     const total = p.active + p.vacant + p.expired;
-    let bg='bg-gradient-to-br from-emerald-50 to-emerald-100 border-emerald-200', stat='滿刊', statCls='bg-emerald-500 text-white';
-    if(p.expired > 0){ bg='bg-gradient-to-br from-red-50 to-red-100 border-red-200'; stat=`${p.expired} 筆到期`; statCls='bg-red-500 text-white'; }
-    else if(p.vacant > 0){ bg='bg-gradient-to-br from-amber-50 to-amber-100 border-amber-200'; stat=`${p.vacant} 空位`; statCls='bg-amber-500 text-white'; }
-    const activePct = total > 0 ? (p.active/total*100) : 0;
-    const vacantPct = total > 0 ? (p.vacant/total*100) : 0;
-    const expiredPct = total > 0 ? (p.expired/total*100) : 0;
-    // 組成摘要文字
-    const parts = [`<span class="text-emerald-700 font-bold">${p.active} 在刊</span>`];
-    if(p.vacant > 0) parts.push(`<span class="text-amber-700 font-bold">${p.vacant} 空位</span>`);
-    if(p.expired > 0) parts.push(`<span class="text-red-700 font-bold">${p.expired} 到期</span>`);
-    return `<div class="rounded-xl border p-4 ${bg}">
-      <div class="flex items-center justify-between mb-3">
-        <span class="text-sm font-bold text-slate-700">套餐 #${p.num}</span>
-        <span class="${statCls} text-[10px] font-bold px-2 py-0.5 rounded-full">${stat}</span>
-      </div>
-      <div class="flex items-baseline gap-1 mb-2">
-        <span class="text-4xl font-black text-slate-900">${p.active}</span>
-        <span class="text-xs text-slate-500 ml-1">筆在刊</span>
-      </div>
-      <div class="flex h-2 rounded-full overflow-hidden bg-white/70 mb-2">
-        <div class="h-full bg-emerald-500" style="width:${activePct}%"></div>
-        <div class="h-full bg-amber-400" style="width:${vacantPct}%"></div>
-        <div class="h-full bg-red-400" style="width:${expiredPct}%"></div>
-      </div>
-      <div class="flex flex-wrap gap-x-2 gap-y-0.5 text-[11px]">${parts.join('<span class="text-slate-400">·</span>')}</div>
-    </div>`;
-  }).join('');
+    const w = n => total > 0 ? (n/total*100) : 0;
+    const [tone, stat] = p.expired > 0 ? ['bad', `${p.expired} 筆到期`] : p.vacant > 0 ? ['warn', `${p.vacant} 空位`] : ['ok', '滿刊'];
+    const parts = [`<span>${p.active} 在刊</span>`];
+    if(p.vacant > 0) parts.push(`<span>${p.vacant} 空位</span>`);
+    if(p.expired > 0) parts.push(`<span>${p.expired} 到期</span>`);
+    return `<div class="goal"><div class="goal-t"><span class="nm">套餐 #${p.num}</span><span class="chip ${tone}">${stat}</span></div>
+      <div class="v mid">${p.active}<small>筆在刊</small></div>
+      <div class="track"><i class="ok" style="width:${w(p.active)}%"></i><i class="warn" style="width:${w(p.vacant)}%"></i><i class="bad" style="width:${w(p.expired)}%"></i></div>
+      <div class="h">${parts.join('・')}</div></div>`;
+  }).join('') || NONE('目前沒有套餐資料');
 
   // 負責人記分板（純事實呈現：名字、在刊、今日到期）
   document.getElementById('adOwnerCount').textContent = `${d.owners.length} 人`;
   const sortedOwners = [...d.owners].sort((a,b)=>(b.active||0)-(a.active||0));
-  document.getElementById('adOwnerBoard').innerHTML = sortedOwners.map((o,i)=>{
-    let badge;
-    if(i<3 && o.active>0){
-      const cls=['medal-1','medal-2','medal-3'][i]; const icon=['🥇','🥈','🥉'][i];
-      badge = `<span class="${cls} w-10 h-10 rounded-full flex items-center justify-center font-black text-lg">${icon}</span>`;
-    } else {
-      badge = `<span class="w-10 h-10 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center font-bold text-sm">${i+1}</span>`;
-    }
-    const expiringCell = o.expiring ? `<div class="text-center"><span class="inline-flex items-center justify-center min-w-[48px] px-3 py-1.5 rounded-lg text-lg font-bold text-amber-700 bg-amber-50 border border-amber-100">${o.expiring}</span></div>` : '<div class="text-center text-lg font-black text-slate-300">—</div>';
-    return `<div class="grid grid-cols-[48px_1fr_96px_112px] items-center gap-3 py-3">
-      ${badge}
-      <div class="min-w-0"><div class="font-bold text-slate-900 truncate">${esc(o.name)}</div></div>
-      <div class="text-center text-lg font-black text-slate-800">${o.active||0}</div>
-      ${expiringCell}
-    </div>`;
-  }).join('');
+  document.getElementById('adOwnerBoard').innerHTML = sortedOwners.map((o,i)=>
+    `<tr><td class="rank">${i+1}</td><td class="nm">${esc(o.name)}</td><td class="num nm">${o.active||0}</td><td class="num">${o.expiring ? `<span class="t-bad">${o.expiring}</span>` : '<span class="muted">—</span>'}</td></tr>`
+  ).join('') || '<tr><td colspan="4" class="none">目前沒有在刊物件</td></tr>';
 
   // 24h 到期明細
   document.getElementById('adExpiringCount').textContent = d.expiring.length ? `共 ${d.expiring.length} 筆` : '';
   document.getElementById('adExpiringGroups').innerHTML = d.expiring.length
-    ? ad591GroupBy(d.expiring,'owner').map(([o,items])=>ad591OwnerGroup(o,items,ad591ItemRow,'bg-sky-600 text-white')).join('')
-    : '<div class="text-emerald-600 font-bold py-4 text-center">✓ 今天沒有到期的物件</div>';
+    ? ad591GroupBy(d.expiring,'owner').map(([o,items])=>ad591OwnerGroup(o,items,ad591ItemRow)).join('')
+    : NONE('今天沒有到期的物件');
 
 
   // 全部在刊 + filter
   document.getElementById('adAllItemsCount').textContent = `${d.items.length} 筆`;
   const filterEl = document.getElementById('adOwnerFilter');
   const listEl = document.getElementById('adAllItemsList');
-  const chipAct='bg-slate-900 text-white border-slate-900', chipIdle='bg-white text-slate-600 border-slate-200 hover:border-slate-400';
   const chips = [{name:'全部',count:d.items.length},...sortedOwners.map(o=>({name:o.name,count:o.active||0}))];
-  filterEl.innerHTML = chips.map((c,i)=>`<button type="button" data-owner="${c.name==='全部'?'':esc(c.name)}" class="px-3 py-1 rounded-full text-xs font-semibold border ${i===0?chipAct:chipIdle}">${esc(c.name)}<span class="ml-1 text-[10px] opacity-70">${c.count}</span></button>`).join('');
+  filterEl.innerHTML = chips.map((c,i)=>`<button type="button" data-owner="${c.name==='全部'?'':esc(c.name)}" class="fchip ${i===0?'active':''}">${esc(c.name)} <span>${c.count}</span></button>`).join('');
   const renderList = (filter)=>{
     const arr = filter ? d.items.filter(it=>it.owner===filter) : d.items;
-    listEl.innerHTML = arr.length ? arr.map(ad591ItemRow).join('') : '<div class="text-sm text-slate-400 py-4 text-center">無符合資料</div>';
+    listEl.innerHTML = arr.length ? arr.map(ad591ItemRow).join('') : NONE('無符合資料');
   };
   filterEl.onclick = (e)=>{
     const btn = e.target.closest('button[data-owner]'); if(!btn) return;
-    filterEl.querySelectorAll('button').forEach(b=>b.className=b.className.replace(chipAct,chipIdle));
-    btn.className = btn.className.replace(chipIdle,chipAct);
+    filterEl.querySelectorAll('button').forEach(b=>b.classList.toggle('active', b===btn));
     renderList(btn.dataset.owner);
   };
   renderList('');
@@ -1999,82 +1675,81 @@ function renderAd591(){
   // 精選/置頂
   document.getElementById('adFeaturedCount').textContent = `精選 ${s.featured_count} · 置頂 ${(s.super_top_count||0)+(s.normal_top_count||0)}`;
   document.getElementById('adToppedSection').innerHTML = d.topped_list.length
-    ? `<div class="text-xs uppercase tracking-wider text-slate-500 font-bold mb-2">置頂中（${d.topped_list.length}）</div><div class="space-y-1">${d.topped_list.map(ad591ItemRow).join('')}</div>`
+    ? `<h3 class="nm">置頂中（${d.topped_list.length}）</h3>${d.topped_list.map(ad591ItemRow).join('')}`
     : '';
   document.getElementById('adFeaturedSection').innerHTML = d.featured_list.length
-    ? `<div class="text-xs uppercase tracking-wider text-slate-500 font-bold mb-2 mt-4">精選中（${d.featured_list.length}）</div><div class="space-y-1">${d.featured_list.map(ad591ItemRow).join('')}</div>`
-    : (d.topped_list.length ? '' : '<div class="text-sm text-slate-400 py-2 text-center">目前沒有精選或置頂</div>');
+    ? `<h3 class="nm">精選中（${d.featured_list.length}）</h3>${d.featured_list.map(ad591ItemRow).join('')}`
+    : (d.topped_list.length ? '' : NONE('目前沒有精選或置頂'));
 }
 function ad591UrgencyBadge(days){
-  if(days<=0) return {cls:'bg-red-600 text-white',label:'今天到期'};
-  if(days===1) return {cls:'bg-red-500 text-white',label:'剩 1 天'};
-  if(days<=3) return {cls:'bg-amber-500 text-white',label:`剩 ${days} 天`};
-  if(days<=7) return {cls:'bg-yellow-400 text-yellow-900',label:`剩 ${days} 天`};
-  return {cls:'bg-slate-200 text-slate-700',label:`剩 ${days} 天`};
+  if(days<=0) return {cls:'bad',label:'今天到期'};
+  if(days===1) return {cls:'bad',label:'剩 1 天'};
+  if(days<=3) return {cls:'warn',label:`剩 ${days} 天`};
+  return {cls:'',label:`剩 ${days} 天`};
 }
 function ad591ItemTags(it){
   const t=[];
-  if(it.featured) t.push('<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200">精選</span>');
-  if(it.topped==='超級置頂') t.push('<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-200">超級置頂</span>');
-  else if(it.topped) t.push(`<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-pink-100 text-pink-800 border border-pink-200">${esc(it.topped)}</span>`);
-  return t.join(' ');
+  if(it.featured) t.push('精選');
+  if(it.topped) t.push(esc(it.topped));
+  return t.join('・');
 }
 function ad591ItemRow(it){
-  const u = ad591UrgencyBadge(it.days);
-  return `<a href="${esc(it.href)}" target="_blank" rel="noopener" class="group flex items-center gap-3 px-3 py-2.5 rounded-lg border border-slate-100 hover:bg-slate-50 transition-colors">
-    <span class="shrink-0 inline-flex items-center justify-center text-[11px] font-bold px-2 py-1 rounded ${u.cls} min-w-[68px] text-center">${u.label}</span>
-    <div class="flex-1 min-w-0">
-      <div class="text-sm text-slate-800 truncate font-semibold">${esc(it.title)}</div>
-      <div class="flex items-center gap-2 mt-0.5 text-[11px] text-slate-500 flex-wrap">
-        <span>套餐 #${it.package_num}</span><span>·</span>
-        <span class="text-slate-700 font-semibold">${esc(it.owner)}</span>
-        ${ad591ItemTags(it) ? '<span>·</span>' + ad591ItemTags(it) : ''}
-      </div>
-    </div>
-    <span class="text-slate-300 group-hover:text-slate-500 shrink-0">↗</span>
-  </a>`;
+  const u = ad591UrgencyBadge(it.days), tags = ad591ItemTags(it);
+  return `<a href="${esc(it.href)}" target="_blank" rel="noopener"><span class="when"><span class="chip ${u.cls}">${u.label}</span></span><span class="what"><span class="nm">${esc(it.title)}</span><br><span class="meta">套餐 #${it.package_num}・${esc(it.owner)}${tags ? `・${tags}` : ''}</span></span><span class="go">看廣告</span></a>`;
 }
 function ad591GroupBy(arr,key){
   const m = new Map();
   for(const it of arr){ const k = it[key]||'未知'; if(!m.has(k)) m.set(k,[]); m.get(k).push(it); }
   return [...m.entries()].sort((a,b)=>b[1].length-a[1].length);
 }
-function ad591OwnerGroup(owner,items,rowFn,accent){
-  return `<div>
-    <div class="flex items-center gap-2 mb-2">
-      <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg ${accent} text-sm font-bold">
-        ${esc(owner)}<span class="bg-white/90 text-slate-800 px-1.5 rounded text-xs">${items.length}</span>
-      </span>
-    </div>
-    <div class="space-y-1">${items.map(rowFn).join('')}</div>
-  </div>`;
+function ad591OwnerGroup(owner,items,rowFn){
+  return `<div class="grp ads"><h3 class="nm">${esc(owner)} <span>${items.length}</span></h3>${items.map(rowFn).join('')}</div>`;
 }
 function ad591TopOwners(items,emptyText){
-  if(!items.length) return `<span class="inline-flex items-center gap-1 font-bold">${emptyText}</span>`;
-  const groups = ad591GroupBy(items,'owner').slice(0,4);
-  return groups.map(([o,arr])=>`<span class="inline-flex items-center gap-1 bg-white/70 px-2.5 py-1 rounded-full mr-1.5 mb-1 text-xs"><span class="font-bold">${esc(o)}</span><span>${arr.length}</span></span>`).join('');
+  if(!items.length) return emptyText;
+  return ad591GroupBy(items,'owner').slice(0,4).map(([o,arr])=>`<span>${esc(o)} <b>${arr.length}</b></span>`).join('、');
 }
 
 // ── Tab ──
-const TAB_DESC = {
-  month:'當月進案件數與業績金額對照，當月業績即時來自珊珊 GSheet、歷史來自 OB 業績表',
-  recurring:'上方 chips 切換單月視角；頁面最底部固定顯示全年度累積排行。',
-  analysis:'單一業務戰力側寫：北極星 KPI、時序趨勢、接案偏好、協作動態',
-  compare:'Ragic 資料與 OB 業績表的交叉比對，找出差異',
-  inventory:'目前所有在架物件的庫存狀態，庫存越多代表待消化越多',
-  outreach:'業務主動開發屋主的次數、轉化率與完整度追蹤',
-  clients:'租客來源管道分佈，了解客戶從哪裡找到我們',
-  ad591:'591 套餐版位、24h 到期、到期未補與精選/置頂追蹤',
-  sources:'本頁每個主要數字的來源表與算法，數字和下方各分頁同一份資料算出',
-};
-document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
-  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
-  document.querySelectorAll('.tab-panel').forEach(x=>x.classList.remove('active'));
-  t.classList.add('active');
-  document.getElementById('panel-'+t.dataset.tab).classList.add('active');
-  document.getElementById('tabDesc').textContent = TAB_DESC[t.dataset.tab]||'';
-  if (t.dataset.tab === 'recurring') renderRecurring();
-}));
+function selectTab(name){
+  document.querySelectorAll('.tab').forEach(x=>{ const on = x.dataset.tab===name; x.classList.toggle('active', on); x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1; });
+  document.querySelectorAll('.tab-panel').forEach(x=>x.classList.toggle('active', x.id==='panel-'+name));
+  // 往下捲到一半換分頁時，回到新分頁的開頭
+  const top = document.querySelector('.tabs').parentElement.offsetTop + document.querySelector('header').offsetHeight;
+  if (scrollY > top) scrollTo(0, top);
+  if (name === 'recurring') renderRecurring();
+}
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>selectTab(t.dataset.tab)));
+document.querySelector('.tabs').addEventListener('keydown',e=>{
+  const tabs=[...document.querySelectorAll('.tab:not(.hidden)')], i=tabs.indexOf(document.activeElement);
+  const to={ArrowRight:i+1,ArrowLeft:i-1,Home:0,End:tabs.length-1}[e.key];
+  if(i<0||to===undefined) return;
+  e.preventDefault();
+  const t=tabs[(to+tabs.length)%tabs.length]; t.focus(); t.click();
+});
+// 選項鈕選到哪一個，也要讓螢幕報讀聽得到
+function syncPressed(){ document.querySelectorAll('.fchip').forEach(c=>c.setAttribute('aria-pressed', c.classList.contains('active'))); }
+document.addEventListener('click',syncPressed);
+document.addEventListener('change',syncPressed);
+
+// ── 圖表：顏色跟頁面同一組，不用紅橙綠（那三色只代表要處理、注意、正常） ──
+const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+Chart.defaults.font.family = cssVar('--font');
+Chart.defaults.font.size = 13;
+Chart.defaults.color = cssVar('--muted');
+Chart.defaults.borderColor = cssVar('--line-soft');
+Chart.defaults.animation = false;
+// 分佈圖：橫條由多到少，數字直接寫在條的右邊
+function barChart(ref, id, pairs, unit){
+  if(window[ref]) window[ref].destroy();
+  const rows = pairs.slice().sort((a,b)=>b[1]-a[1]);
+  window[ref] = new Chart(document.getElementById(id), {
+    type:'bar',
+    data:{ labels:rows.map(r=>r[0]), datasets:[{ data:rows.map(r=>r[1]), backgroundColor:cssVar('--c1'), maxBarThickness:20, borderRadius:4 }] },
+    options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false, layout:{padding:{right:56}}, plugins:{legend:{display:false}}, scales:{ x:{display:false, beginAtZero:true}, y:{grid:{display:false}, ticks:{color:cssVar('--fg'), autoSkip:false}} } },
+    plugins:[{ id:'value', afterDatasetsDraw(c){ const x=c.ctx; x.save(); x.fillStyle=cssVar('--fg'); x.font=`600 13px ${cssVar('--font')}`; x.textBaseline='middle'; c.getDatasetMeta(0).data.forEach((b,i)=>x.fillText(`${rows[i][1]} ${unit}`, b.x+8, b.y)); x.restore(); } }],
+  });
+}
 
 // ════════════════════════════════════════
 // 續約業績 & 代管 Tab
@@ -2151,8 +1826,8 @@ function buildRecChips() {
   if (container) {
     container.innerHTML = '';
     recAllMonths.slice().reverse().forEach(m => {
-      const el = document.createElement('span');
-      el.className = 'chip px-3 py-1.5 bg-slate-100 rounded-full text-sm font-medium';
+      const el = document.createElement('button'); el.type = 'button';
+      el.className = 'fchip';
       el.dataset.recPreset = m; // ISO month as preset key
       el.textContent = m; // display as ISO yyyy-mm (aligned with other tabs)
       container.appendChild(el);
@@ -2206,6 +1881,9 @@ function resolveMonthPreset(preset) {
   return recAllMonths[recAllMonths.length - 1]; // fallback
 }
 
+// 續約、代管表的一列
+const recRow = (x, i, tenure) => `<tr><td class="rank">${i + 1}</td><td class="nm">${esc(x.name)}</td><td class="muted day-c">${esc((tenure[x.name] || { label: '—' }).label)}</td><td class="num nm">${fmtMoney(x.perf)}</td></tr>`;
+
 // renderMonthly — 渲染單月主表（主表 + 散點圖），被 chip click 觸發
 function renderMonthly(preset) {
   const extras = window.PERF_EXTRAS || {};
@@ -2231,7 +1909,7 @@ function renderMonthly(preset) {
   const noteEl = document.getElementById('recSourceNote');
   if (noteEl) {
     noteEl.textContent = resolvedYm
-      ? `資料來源：perf.md 個人續約／代管業績小表（${resolvedYm}）`
+      ? `資料來源：珊珊業績表的「個人續約／代管業績」小表（${resolvedYm}）`
       : '尚無資料';
   }
 
@@ -2261,16 +1939,8 @@ function renderMonthly(preset) {
   const renewalBody = document.getElementById('recurringRenewalBody');
   if (renewalBody) {
     renewalBody.innerHTML = renewalList.length === 0
-      ? '<tr><td colspan="4" class="text-center text-slate-400 py-6">該月無續約業績資料</td></tr>'
-      : renewalList.map((x, i) => {
-          const t = tenureMap[x.name] || { label: '—' };
-          return `<tr class="hover:bg-slate-50">
-            <td class="py-2 pr-3 text-slate-400 font-mono">${i + 1}</td>
-            <td class="py-2 font-semibold text-slate-800">${esc(x.name)}</td>
-            <td class="py-2 text-slate-500 text-xs">${esc(t.label)}</td>
-            <td class="py-2 text-right font-bold text-blue-600">${fmtMoney(x.perf)}</td>
-          </tr>`;
-        }).join('');
+      ? '<tr><td colspan="4" class="none">該月無續約業績資料</td></tr>'
+      : renewalList.map((x, i) => recRow(x, i, tenureMap)).join('');
   }
 
   // ── 該月代管業績表 ──
@@ -2282,16 +1952,8 @@ function renderMonthly(preset) {
   const mgmtBody = document.getElementById('recurringMgmtBody');
   if (mgmtBody) {
     mgmtBody.innerHTML = mgmtList.length === 0
-      ? '<tr><td colspan="4" class="text-center text-slate-400 py-6">該月無代管業績資料</td></tr>'
-      : mgmtList.map((x, i) => {
-          const t = tenureMap[x.name] || { label: '—' };
-          return `<tr class="hover:bg-slate-50">
-            <td class="py-2 pr-3 text-slate-400 font-mono">${i + 1}</td>
-            <td class="py-2 font-semibold text-slate-800">${esc(x.name)}</td>
-            <td class="py-2 text-slate-500 text-xs">${esc(t.label)}</td>
-            <td class="py-2 text-right font-bold text-emerald-600">${fmtMoney(x.perf)}</td>
-          </tr>`;
-        }).join('');
+      ? '<tr><td colspan="4" class="none">該月無代管業績資料</td></tr>'
+      : mgmtList.map((x, i) => recRow(x, i, tenureMap)).join('');
   }
 
   // ── 散點圖（該月業績）──
@@ -2314,7 +1976,7 @@ function renderMonthly(preset) {
       datasets: [{
         label: '年資 × 業績',
         data: scatterData,
-        backgroundColor: 'rgba(59,130,246,0.7)',
+        backgroundColor: cssVar('--c1'),
         pointRadius: 8,
         pointHoverRadius: 11,
       }]
@@ -2341,14 +2003,11 @@ function renderMonthly(preset) {
       },
       scales: {
         x: {
-          title: { display: true, text: '年資（月數）', color: '#94a3b8' },
-          ticks: { color: '#94a3b8' },
-          grid: { color: '#f1f5f9' },
+          title: { display: true, text: '年資（月數）' },
         },
         y: {
-          title: { display: true, text: '該月續約 ＋ 代管業績合計', color: '#94a3b8' },
-          ticks: { color: '#94a3b8', callback: v => v.toLocaleString() },
-          grid: { color: '#f1f5f9' },
+          title: { display: true, text: '該月續約 ＋ 代管業績合計' },
+          ticks: { callback: v => v.toLocaleString() },
         }
       }
     }
@@ -2388,16 +2047,8 @@ function renderYearly() {
   const yearlyRenewalBody = document.getElementById('yearlyRenewalBody');
   if (yearlyRenewalBody) {
     yearlyRenewalBody.innerHTML = renewalList.length === 0
-      ? '<tr><td colspan="4" class="text-center text-slate-400 py-6">尚無續約業績資料</td></tr>'
-      : renewalList.map((x, i) => {
-          const t = tenureMap[x.name] || { label: '—' };
-          return `<tr class="hover:bg-amber-50">
-            <td class="py-2 pr-3 text-slate-400 font-mono">${i + 1}</td>
-            <td class="py-2 font-semibold text-slate-800">${esc(x.name)}</td>
-            <td class="py-2 text-slate-500 text-xs">${esc(t.label)}</td>
-            <td class="py-2 text-right font-bold text-amber-700">${fmtMoney(x.perf)}</td>
-          </tr>`;
-        }).join('');
+      ? '<tr><td colspan="4" class="none">尚無續約業績資料</td></tr>'
+      : renewalList.map((x, i) => recRow(x, i, tenureMap)).join('');
   }
 
   // ── 年度累積代管業績表 ──
@@ -2409,16 +2060,8 @@ function renderYearly() {
   const yearlyMgmtBody = document.getElementById('yearlyMgmtBody');
   if (yearlyMgmtBody) {
     yearlyMgmtBody.innerHTML = mgmtList.length === 0
-      ? '<tr><td colspan="4" class="text-center text-slate-400 py-6">尚無代管業績資料</td></tr>'
-      : mgmtList.map((x, i) => {
-          const t = tenureMap[x.name] || { label: '—' };
-          return `<tr class="hover:bg-amber-50">
-            <td class="py-2 pr-3 text-slate-400 font-mono">${i + 1}</td>
-            <td class="py-2 font-semibold text-slate-800">${esc(x.name)}</td>
-            <td class="py-2 text-slate-500 text-xs">${esc(t.label)}</td>
-            <td class="py-2 text-right font-bold text-orange-600">${fmtMoney(x.perf)}</td>
-          </tr>`;
-        }).join('');
+      ? '<tr><td colspan="4" class="none">尚無代管業績資料</td></tr>'
+      : mgmtList.map((x, i) => recRow(x, i, tenureMap)).join('');
   }
 }
 
@@ -2460,11 +2103,11 @@ function yearRankRows() {
 function renderYearRank() {
   const body = document.getElementById('yRankBody');
   const rows = yearRankRows();
-  if (!rows.length) { body.innerHTML = '<div class="text-center text-slate-400 py-4">尚無今年業績資料</div>'; return; }
+  if (!rows.length) { body.innerHTML = NONE('尚無今年業績資料'); return; }
   document.getElementById('yRankRange').textContent = `統計到 ${YEAR_PERF.lastYm} 月（珊珊業績表）`;
   const W = WorklogPerf.fmtWan;
-  body.innerHTML = `<table class="w-full text-sm"><thead><tr class="text-left text-xs text-slate-500 border-b border-slate-200"><th class="py-2 w-10">名次</th><th class="py-2">姓名</th><th class="py-2 text-right">平均每月</th><th class="py-2 text-right">今年累計</th><th class="py-2 text-right">計算月數</th></tr></thead><tbody>${
-    rows.map((r, i) => `<tr class="border-b border-slate-100"><td class="py-2 text-slate-400 font-mono">${i + 1}</td><td class="py-2 font-semibold text-slate-800">${esc(r.name)}${r.teamTotal ? `<span class="ml-2 text-xs font-normal text-slate-400">兩人合計 ${W(r.teamTotal)}</span>` : ''}</td><td class="py-2 text-right font-black text-blue-600">${W(r.avg)}</td><td class="py-2 text-right">${W(r.total)}</td><td class="py-2 text-right text-slate-500">${r.firstYm}–${YEAR_PERF.lastYm} 月，${r.months} 個月</td></tr>`).join('')
+  body.innerHTML = `<table class="lt cards"><thead><tr><th class="rank">名次</th><th>姓名</th><th class="num">平均每月</th><th class="num">今年累計</th><th class="num">計算月數</th></tr></thead><tbody>${
+    rows.map((r, i) => `<tr><td class="rank">${i + 1}</td><td class="nm c-t">${esc(r.name)}${r.teamTotal ? `<span class="sub">兩人合計 ${W(r.teamTotal)}</span>` : ''}</td><td class="num nm c-v">${W(r.avg)}</td><td class="num" data-l="今年累計">${W(r.total)}</td><td class="num muted">${r.firstYm}–${YEAR_PERF.lastYm} 月，${r.months} 個月</td></tr>`).join('')
   }</tbody></table>`;
 }
 
@@ -2482,17 +2125,16 @@ function renderLastCase(){
   }); });
   const allLast=Object.values(lastDate).reduce((a,b)=>a>b?a:b,'');
   function daysAgo(ds){const d=new Date(ds);d.setHours(0,0,0,0);return Math.round((today-d)/86400000);}
-  function cls(n){if(n<=7)return 'bg-emerald-100 text-emerald-800 border-emerald-200';if(n<=14)return 'bg-yellow-100 text-yellow-800 border-yellow-200';if(n<=30)return 'bg-orange-100 text-orange-800 border-orange-200';return 'bg-red-100 text-red-800 border-red-200';}
-  function dot(n){if(n<=7)return 'bg-emerald-500';if(n<=14)return 'bg-yellow-400';if(n<=30)return 'bg-orange-500';return 'bg-red-500';}
-  function card(name,ds,isAll){const n=daysAgo(ds);return `<div class="rounded-xl border p-3 flex flex-col gap-1 ${cls(n)}"><div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full ${dot(n)} flex-shrink-0"></span><span class="font-semibold text-sm truncate">${isAll?'🏢 全部門':esc(name)}</span></div><div class="text-2xl font-black leading-none">${n}<span class="text-sm font-normal ml-1">天前</span></div><div class="text-xs opacity-70">${ds}</div></div>`;}
-  const people=Object.entries(lastDate).sort((a,b)=>daysAgo(a[1])-daysAgo(b[1]));
+  const tone=n=>n>30?'t-bad':n>14?'t-warn':n<=7?'t-ok':'';
+  const card=(name,ds)=>{const n=daysAgo(ds);return `<div class="day"><span class="nm">${esc(name)}</span><span class="num ${tone(n)}">${n} 天前<small>${ds}</small></span></div>`;};
+  const byLast=Object.entries(lastDate).sort((a,b)=>daysAgo(b[1])-daysAgo(a[1]));  // 最久沒進案的排前面
   // v2：租賃部在職但一年內沒有進案的人（新人）舊版完全不顯示，補一張「尚無進案」
   const noCase=[...hrActiveNames('租賃部')].map(normalizeName).filter((n,i,a)=>a.indexOf(n)===i && !lastDate[n] && !isExcluded(n));
-  const noCaseCard=n=>`<div class="rounded-xl border p-3 flex flex-col gap-1 bg-slate-50 text-slate-500 border-slate-200"><div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-slate-300 flex-shrink-0"></span><span class="font-semibold text-sm truncate">${esc(n)}</span></div><div class="text-lg font-bold leading-none">尚無進案</div><div class="text-xs opacity-70">近一年 Ragic 無紀錄</div></div>`;
+  const noCaseCard=n=>`<div class="day"><span class="nm">${esc(n)}</span><span class="num muted">尚無進案<small>近一年 Ragic 無紀錄</small></span></div>`;
   window._noCaseNames = noCase;
   document.getElementById('mLastCase').innerHTML = allLast
-    ? card('',allLast,true)+people.map(([n,d])=>card(n,d,false)).join('')+noCase.map(noCaseCard).join('')
-    : '<div class="text-center text-slate-400 py-4">尚無進案資料</div>';
+    ? card('全部門',allLast)+byLast.map(([n,d])=>card(n,d)).join('')+noCase.map(noCaseCard).join('')
+    : NONE('尚無進案資料');
 }
 
 // ════════════════════════════════════════
@@ -2528,7 +2170,7 @@ function renderPerfIntake(){
   const srcNote = document.getElementById('mSourceNote');
   if (srcNote) {
     const coveredMonths = startYm === endYm ? startYm : `${startYm} ~ ${endYm}`;
-    srcNote.innerHTML = `📊 業績：涵蓋月份 ${coveredMonths} 的月累計 · 進案量：滑軌區間逐日`;
+    srcNote.textContent = `${coveredMonths} 整個月合計`;  // 選本週時業績還是整個月的，要寫在數字旁邊
   }
 
   // ── Rankings ──
@@ -2548,6 +2190,8 @@ function renderPerfIntake(){
     // 非五月期間強制回排行 tab
     _rankTabState.intake = 'rank';
     _rankTabState.perf   = 'rank';
+    document.querySelectorAll('#intakeTabRank,#perfTabRank').forEach(b=>b.classList.add('active'));
+    document.querySelectorAll('#intakeTabGoal,#perfTabGoal').forEach(b=>b.classList.remove('active'));
   }
 
   // 存入資料供 tab 切換時重渲染
@@ -2559,12 +2203,12 @@ function renderPerfIntake(){
   // 依當前 tab 渲染（資料更新後重繪，不強制切回 tab）
   intakeEl.innerHTML = intakeItems.length
     ? (_rankTabState.intake === 'rank' ? rankHtmlIntakeRank(intakeItems) : rankHtmlIntakeGoal(intakeItems))
-    : '<div class="text-center text-slate-400 py-4">此區間無進案</div>';
+    : NONE('此區間無進案');
   // showTarget（當月在選取區間內）時即使 perfItems 是空的，也要交給 rankHtmlPerfGoal
   // 判斷是否有人有填目標（0 業績但有目標的人才補得進榜）
   perfEl.innerHTML = (perfItems.length || showTarget)
     ? (_rankTabState.perf === 'rank' ? rankHtmlPerfRank(perfItems) : rankHtmlPerfGoal(perfItems))
-    : '<div class="text-center text-slate-400 py-4">此區間無業績</div>';
+    : NONE('此區間無業績');
 
   // ── 全店達成總覽（當月日期範圍才顯示，目標來源：listGoals 當月填報加總）──
   const storeGoalSection = document.getElementById('mStoreGoalSection');
@@ -2575,7 +2219,7 @@ function renderPerfIntake(){
     const nowForTitle = new Date();
     const titleMonthNum = nowForTitle.getMonth() + 1;
     const titleEl2 = document.getElementById('mStoreGoalTitle');
-    if (titleEl2) titleEl2.textContent = `🏁 ${titleMonthNum}月全店目標達成`;
+    if (titleEl2) titleEl2.textContent = `${titleMonthNum}月全店目標達成`;
 
     // 目標數字：從 CURRENT_MONTH_GOAL（由 renderGoalPanel 計算，來源 listGoals 當月填報）
     const goalFilled = CURRENT_MONTH_GOAL.filled;
@@ -2602,17 +2246,17 @@ function renderPerfIntake(){
       if (noGoalMsg)    noGoalMsg.classList.remove('hidden');
       if (achieverLine) achieverLine.innerHTML = '';
 
-      document.getElementById('mStoreGoalBadge').className = 'text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-500';
+      document.getElementById('mStoreGoalBadge').className = 'chip';
       document.getElementById('mStoreGoalBadge').textContent = '目標未填';
       document.getElementById('mStorePerfActual').textContent = (perfTotal/10000).toFixed(1).replace(/\.0$/,'') + ' 萬';
       document.getElementById('mStorePerfPct').textContent = '—';
-      document.getElementById('mStorePerfPct').className = 'ml-2 text-base font-bold text-slate-400';
+      document.getElementById('mStorePerfPct').className = 'end muted';
       document.getElementById('mStorePerfBar').style.width = '0%';
       document.getElementById('mStorePerfGap').textContent = '';
       const storeCasesActual0 = Object.values(intakeCounter).reduce((s,v)=>s+v,0);
       document.getElementById('mStoreCasesActual').textContent = storeCasesActual0 % 1 === 0 ? storeCasesActual0 : storeCasesActual0.toFixed(1);
       document.getElementById('mStoreCasesPct').textContent = '—';
-      document.getElementById('mStoreCasesPct').className = 'ml-2 text-base font-bold text-slate-400';
+      document.getElementById('mStoreCasesPct').className = 'end muted';
       document.getElementById('mStoreCasesBar').style.width = '0%';
       document.getElementById('mStoreCasesGap').textContent = '';
     } else {
@@ -2624,19 +2268,19 @@ function renderPerfIntake(){
       const storePerfPct = STORE_PERF_TARGET > 0 ? Math.round(storePerfActual / STORE_PERF_TARGET * 100) : 0;
       const storePerfGap = storePerfActual < STORE_PERF_TARGET
         ? `還差 ${((STORE_PERF_TARGET - storePerfActual) / 10000).toFixed(1)} 萬`
-        : `超標 +${((storePerfActual - STORE_PERF_TARGET) / 10000).toFixed(1)} 萬 ✅`;
+        : `超標 +${((storePerfActual - STORE_PERF_TARGET) / 10000).toFixed(1)} 萬`;
 
       // 全店進案量：intakeCounter 加總（間）
       const storeCasesActual = Object.values(intakeCounter).reduce((s,v)=>s+v,0);
       const storeCasesPct = STORE_CASES_TARGET > 0 ? Math.round(storeCasesActual / STORE_CASES_TARGET * 100) : 0;
       const storeCasesGap = storeCasesActual < STORE_CASES_TARGET
         ? `還差 ${(STORE_CASES_TARGET - storeCasesActual).toFixed(1)} 間`
-        : `超標 +${(storeCasesActual - STORE_CASES_TARGET).toFixed(1)} 間 ✅`;
+        : `超標 +${(storeCasesActual - STORE_CASES_TARGET).toFixed(1)} 間`;
 
       // badge 顏色
       const perfOver = storePerfActual >= STORE_PERF_TARGET;
       const perfNear = !perfOver && storePerfPct >= 70;
-      const badgeCls = perfOver ? 'bg-emerald-100 text-emerald-700' : perfNear ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-rose-700';
+      const badgeCls = goalTone(perfOver, perfNear);
       const badgeText = perfOver ? '已達標' : perfNear ? '衝刺中' : '落後';
 
       // 進度條寬度（最大 100%）
@@ -2664,27 +2308,25 @@ function renderPerfIntake(){
         if (g.cases > 0) { casesTotal2++; if ((intakeCounter[nm]||0) >= g.cases)      casesAchievers++; }
       });
 
-      document.getElementById('mStoreGoalBadge').className = `text-xs font-bold px-3 py-1 rounded-full ${badgeCls}`;
+      document.getElementById('mStoreGoalBadge').className = `chip ${badgeCls}`;
       document.getElementById('mStoreGoalBadge').textContent = badgeText;
 
       document.getElementById('mStorePerfActual').textContent = (storePerfActual/10000).toFixed(1).replace(/\.0$/,'') + ' 萬';
       document.getElementById('mStorePerfPct').textContent = storePerfPct + '%';
-      document.getElementById('mStorePerfPct').className = `ml-2 text-base font-bold ${perfOver?'text-emerald-600':perfNear?'text-amber-500':'text-rose-500'}`;
+      document.getElementById('mStorePerfPct').className = `end t-${goalTone(perfOver, perfNear)}`;
       document.getElementById('mStorePerfBar').style.width = perfBarW + '%';
-      document.getElementById('mStorePerfBar').className = `bar absolute left-0 top-0 h-full rounded-full bg-gradient-to-r ${perfOver?'from-emerald-400 to-emerald-500':perfNear?'from-amber-400 to-amber-500':'from-blue-500 to-indigo-500'}`;
       document.getElementById('mStorePerfGap').textContent = storePerfGap;
 
       document.getElementById('mStoreCasesActual').textContent = storeCasesActual % 1 === 0 ? storeCasesActual : storeCasesActual.toFixed(1);
       document.getElementById('mStoreCasesPct').textContent = storeCasesPct + '%';
       const casesOver = storeCasesActual >= STORE_CASES_TARGET;
       const casesNear = !casesOver && storeCasesPct >= 70;
-      document.getElementById('mStoreCasesPct').className = `ml-2 text-base font-bold ${casesOver?'text-emerald-600':casesNear?'text-amber-500':'text-rose-500'}`;
+      document.getElementById('mStoreCasesPct').className = `end t-${goalTone(casesOver, casesNear)}`;
       document.getElementById('mStoreCasesBar').style.width = casesBarW + '%';
-      document.getElementById('mStoreCasesBar').className = `bar absolute left-0 top-0 h-full rounded-full bg-gradient-to-r ${casesOver?'from-emerald-400 to-emerald-500':casesNear?'from-amber-400 to-amber-500':'from-purple-500 to-indigo-500'}`;
       document.getElementById('mStoreCasesGap').textContent = storeCasesGap;
 
       if (achieverLine) achieverLine.innerHTML =
-        `業績達標 <strong class="text-slate-900">${perfAchievers}</strong> / ${perfTotal2} 人&nbsp;&nbsp;·&nbsp;&nbsp;委託達標 <strong class="text-slate-900">${casesAchievers}</strong> / ${casesTotal2} 人`;
+        `業績達標 <b>${perfAchievers}</b> / ${perfTotal2} 人・委託達標 <b>${casesAchievers}</b> / ${casesTotal2} 人`;
     }
   } else {
     storeGoalSection.classList.add('hidden');
@@ -2692,13 +2334,11 @@ function renderPerfIntake(){
 
   // ── 進案明細 ──
   document.getElementById('mDetail').innerHTML = intakeRows.length===0
-    ? '<div class="text-center text-slate-400 py-8">此區間無進案</div>'
-    : `<table class="w-full"><thead><tr class="text-left text-xs font-semibold text-slate-500 uppercase border-b-2 border-slate-200"><th class="py-2 px-2">委託日</th><th class="py-2 px-2">案名</th><th class="py-2 px-2">狀態</th><th class="py-2 px-2">地區</th><th class="py-2 px-2 text-right">月租</th><th class="py-2 px-2">開發人員</th></tr></thead><tbody>${
+    ? NONE('此區間無進案')
+    : `<table class="lt cards"><thead><tr><th>案名</th><th>狀態</th><th>地區</th><th>開發人員</th><th>委託日</th><th class="num">月租</th></tr></thead><tbody>${
       intakeRows.map(r=>{
         const off=r.status==='下架';
-        const rowCls=off?'bg-slate-100 text-slate-400':'';
-        const tag=off?'<span class="px-2 py-0.5 text-xs rounded-full bg-slate-300 text-slate-600">下架</span>':`<span class="px-2 py-0.5 text-xs rounded-full bg-emerald-100 text-emerald-700">${esc(r.status||'—')}</span>`;
-        return `<tr class="border-b border-slate-100 hover:bg-slate-50 ${rowCls}"><td class="py-3 px-2 text-sm whitespace-nowrap">${esc(r.date)}</td><td class="py-3 px-2 font-medium ${off?'line-through':''}">${esc(r.name)}</td><td class="py-3 px-2">${tag}</td><td class="py-3 px-2 text-sm">${esc(r.city+' '+r.district)}</td><td class="py-3 px-2 text-right font-mono">${esc(r.rent)}</td><td class="py-3 px-2 text-sm">${esc(r.people)}</td></tr>`;
+        return `<tr class="${off?'off':''}"><td class="nm c-t">${esc(r.name)}</td><td>${statusChip(r.status)}</td><td class="area">${dash(r.city+' '+r.district)}</td><td class="c-w" data-l="開發">${people(r.people)}</td><td class="day-c" data-l="委託日">${esc(r.date)}</td><td class="num c-v">${esc(r.rent)}</td></tr>`;
       }).join('')
     }</tbody></table>`;
 }
@@ -2719,8 +2359,8 @@ function buildMonthChips(){
   const container = document.getElementById('mMonthChips');
   container.innerHTML = '';
   perfMonths.slice().reverse().slice(0,12).forEach(m=>{
-    const el = document.createElement('span');
-    el.className='chip px-3 py-1.5 bg-slate-100 rounded-full text-sm font-medium';
+    const el = document.createElement('button'); el.type='button';
+    el.className='fchip';
     el.dataset.m = m;
     el.textContent = m;
     el.addEventListener('click',()=>{
@@ -2756,6 +2396,7 @@ document.getElementById('mEnd').addEventListener('change', () => {
 let anaAllMonths = [];
 let anaStartIdx = 0;
 let anaEndIdx = 0;
+let anaPreset = '';  // 目前按著哪一顆快選，讓那顆變深色
 
 function getAnaBounds(){
   const start = anaAllMonths[anaStartIdx] || '';
@@ -2766,6 +2407,7 @@ function getAnaBounds(){
 
 function setAnaPreset(type){
   if (!anaAllMonths.length) return;
+  anaPreset = type;
   const today = new Date();
   const thisYm = ym(today);
   const thisIdx = anaAllMonths.indexOf(thisYm);
@@ -2828,19 +2470,20 @@ function initAnaRangeUI(){
   const defaultIdx = thisIdx >= 0 ? thisIdx : anaAllMonths.length - 1;
   anaStartIdx = defaultIdx;
   anaEndIdx = defaultIdx;
+  anaPreset = thisIdx >= 0 ? 'thisMonth' : '';
   syncSlidersFromRange();
 
   // 月份 chips（最近 6 個月）
   const container = document.getElementById('anaMonthChips');
   container.innerHTML = '';
   anaAllMonths.slice().reverse().slice(0, 6).forEach(m => {
-    const el = document.createElement('span');
-    el.className = 'chip px-3 py-1.5 bg-slate-100 rounded-full text-sm font-medium';
+    const el = document.createElement('button'); el.type = 'button';
+    el.className = 'fchip';
     el.dataset.anaMonth = m;
     el.textContent = m;
     el.addEventListener('click', () => {
       const i = anaAllMonths.indexOf(m);
-      if (i >= 0) { anaStartIdx = i; anaEndIdx = i; syncSlidersFromRange(); renderAnalysis(); }
+      if (i >= 0) { anaPreset = ''; anaStartIdx = i; anaEndIdx = i; syncSlidersFromRange(); renderAnalysis(); }
     });
     container.appendChild(el);
   });
@@ -2852,18 +2495,23 @@ function initAnaRangeUI(){
 
   // 雙手柄：拖動時自動保證 start <= end
   startSlider.addEventListener('input', () => {
+    anaPreset = '';
     anaStartIdx = parseInt(startSlider.value);
     if (anaStartIdx > anaEndIdx) { anaEndIdx = anaStartIdx; endSlider.value = anaEndIdx; }
     updateAnaHighlight();
     renderAnalysis();
   });
   endSlider.addEventListener('input', () => {
+    anaPreset = '';
     anaEndIdx = parseInt(endSlider.value);
     if (anaEndIdx < anaStartIdx) { anaStartIdx = anaEndIdx; startSlider.value = anaStartIdx; }
     updateAnaHighlight();
     renderAnalysis();
   });
 }
+
+// 區域、月租：一行文字加一條長條
+const shareRow = (label, value, pct) => `<div class="rk"><div class="rk-b"><div class="rk-t"><span>${esc(label)}</span><span class="num">${value}</span></div><div class="track"><i style="width:${pct}%"></i></div></div></div>`;
 
 function renderAnalysis(){
   const empty = document.getElementById('anaEmpty');
@@ -2895,6 +2543,8 @@ function renderAnalysis(){
   // Month chips 的 active 狀態（單月選中時）
   document.querySelectorAll('[data-ana-month]').forEach(c =>
     c.classList.toggle('active', bounds.start === bounds.end && c.dataset.anaMonth === bounds.start));
+
+  document.querySelectorAll('[data-ana-preset]').forEach(c => c.classList.toggle('active', c.dataset.anaPreset === anaPreset));
 
   // ── Tier 0 個人簡介卡 ──
   // onboardMonthForBio 來自 STAFF_ONBOARD_MONTH，已處理夫妻檔合併取較早到職
@@ -3013,7 +2663,7 @@ function renderAnalysis(){
     maxGap = Math.round(gap);
   }
   document.getElementById('anaKpiActive').textContent = daysAgo === '—' ? '—' : daysAgo;
-  document.getElementById('anaKpiSilence').textContent = `歷史最長空窗 ${maxGap} 天（不受範圍影響）`;
+  document.getElementById('anaKpiSilence').textContent = `歷史最長空窗 ${maxGap} 天（算到今天，不受上面選的月份影響）`;
 
   // ── Tier 2 月度雙軸趨勢 ──
   // 預設顯示最近 12 個月（以滑軌 end 為終點往回推），滑軌範圍超過 12 個月時跟著延伸
@@ -3050,11 +2700,11 @@ function renderAnalysis(){
   // 圖表範圍 + 報到月註記
   const onboardNote = document.getElementById('anaOnboardNote');
   if (onboardNote) {
-    const rangeText = `圖表：${months[0] || '—'} ~ ${months[months.length-1] || '—'}（${months.length} 個月${rangeMonthsCount >= 12 ? '，跟隨上方滑軌' : '，預設最近 12 個月'}）`;
+    const rangeText = `圖表：${months[0] || '—'} ~ ${months[months.length-1] || '—'}（${months.length} 個月${rangeMonthsCount >= 12 ? '，跟上面選的範圍一樣' : '，預設最近 12 個月'}）`;
     if (onboardMonth) {
       const firstIntakeM = dataMonths[0] || '';
       const hint = firstIntakeM && firstIntakeM > onboardMonth
-        ? ` · 第一筆進案 ${firstIntakeM}（報到 ${calcMonthsDiff(onboardMonth, firstIntakeM)} 個月後開胡）`
+        ? ` · 第一筆進案 ${firstIntakeM}（報到 ${calcMonthsDiff(onboardMonth, firstIntakeM)} 個月後有第一件）`
         : '';
       onboardNote.textContent = `${rangeText} · 報到月 ${onboardMonth}${hint}`;
     } else {
@@ -3075,11 +2725,11 @@ function renderAnalysis(){
       labels: months,
       datasets: [
         // 堆疊業績長條（左 y 軸）
-        { type:'bar', label:'新開發業績', data:perfSeries,    yAxisID:'y1', backgroundColor:'rgba(59,130,246,0.65)',  borderColor:'#3b82f6', borderWidth:1, borderRadius:2, stack:'perf' },
-        { type:'bar', label:'續約業績',   data:renewalSeries, yAxisID:'y1', backgroundColor:'rgba(16,185,129,0.65)', borderColor:'#10b981', borderWidth:1, borderRadius:2, stack:'perf' },
-        { type:'bar', label:'代管業績',   data:mgmtSeries,    yAxisID:'y1', backgroundColor:'rgba(139,92,246,0.65)', borderColor:'#8b5cf6', borderWidth:1, borderRadius:2, stack:'perf' },
+        { type:'bar', label:'新開發業績', data:perfSeries,    yAxisID:'y1', backgroundColor:cssVar('--c1'), stack:'perf' },
+        { type:'bar', label:'續約業績',   data:renewalSeries, yAxisID:'y1', backgroundColor:cssVar('--c2'), stack:'perf' },
+        { type:'bar', label:'代管業績',   data:mgmtSeries,    yAxisID:'y1', backgroundColor:cssVar('--c3'), stack:'perf' },
         // 進案折線（右 y 軸）
-        { type:'line', label:'進案件數', data:intakeSeries, yAxisID:'y2', borderColor:'#f97316', backgroundColor:'rgba(249,115,22,0.12)', borderWidth:2.5, tension:0.3, fill:false, pointRadius:3, pointBackgroundColor:'#f97316' },
+        { type:'line', label:'進案件數', data:intakeSeries, yAxisID:'y2', borderColor:cssVar('--c4'), backgroundColor:cssVar('--c4'), borderWidth:2, tension:0, fill:false, clip:false, order:-1, pointRadius:3 },
       ]
     },
     options: {
@@ -3087,7 +2737,7 @@ function renderAnalysis(){
       interaction:{mode:'index', intersect:false},
       scales:{
         y1:{position:'left',  beginAtZero:true, stacked:true, title:{display:true,text:'業績 (元)'}, ticks:{callback:v=>fmtMoney(v)}},
-        y2:{position:'right', beginAtZero:true, title:{display:true,text:'件數'}, grid:{drawOnChartArea:false}},
+        y2:{position:'right', beginAtZero:true, title:{display:true,text:'件數'}, ticks:{precision:0}, grid:{drawOnChartArea:false}},
       },
       plugins:{legend:{position:'top'}}
     }
@@ -3100,18 +2750,7 @@ function renderAnalysis(){
     layoutGroups[key] = (layoutGroups[key]||0)+1;
   });
   const layoutEntries = Object.entries(layoutGroups).sort((a,b)=>b[1]-a[1]);
-  if (window._anaLayoutChart) window._anaLayoutChart.destroy();
-  window._anaLayoutChart = new Chart(document.getElementById('anaLayoutChart'), {
-    type:'doughnut',
-    data:{
-      labels: layoutEntries.map(e=>e[0]),
-      datasets:[{
-        data: layoutEntries.map(e=>e[1]),
-        backgroundColor:['#3b82f6','#10b981','#f59e0b','#8b5cf6','#ec4899','#6b7280'],
-      }]
-    },
-    options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'right'}}}
-  });
+  barChart('_anaLayoutChart', 'anaLayoutChart', layoutEntries, '件');
 
   // ── Tier 3 區域 TOP 5 ──
   const districtGroups = {};
@@ -3122,12 +2761,8 @@ function renderAnalysis(){
   const districtTop = Object.entries(districtGroups).sort((a,b)=>b[1]-a[1]).slice(0,5);
   const districtMax = districtTop[0]?.[1] || 1;
   document.getElementById('anaDistrict').innerHTML = districtTop.length
-    ? districtTop.map(([k,v])=>`
-        <div>
-          <div class="flex justify-between text-sm mb-0.5"><span class="font-medium">${esc(k)}</span><span class="text-slate-500">${v} 件</span></div>
-          <div class="w-full bg-slate-100 rounded-full h-2"><div class="bg-gradient-to-r from-blue-500 to-indigo-500 h-2 rounded-full" style="width:${(v/districtMax*100)}%"></div></div>
-        </div>`).join('')
-    : '<div class="text-center text-slate-400 py-8">無資料</div>';
+    ? districtTop.map(([k,v])=>shareRow(k, `${v} 件`, v/districtMax*100)).join('')
+    : NONE('無資料');
 
   // ── Tier 3 價格帶 ──
   const bands = [
@@ -3142,28 +2777,13 @@ function renderAnalysis(){
     count: myIntake.filter(r => r.rentNum >= b.min && r.rentNum < b.max).length
   }));
   const bandMax = Math.max(1, ...bandCounts.map(b=>b.count));
-  document.getElementById('anaPriceBand').innerHTML = bandCounts.map(b=>`
-    <div>
-      <div class="flex justify-between text-sm mb-0.5"><span class="font-medium">${b.label}</span><span class="text-slate-500">${b.count} 件</span></div>
-      <div class="w-full bg-slate-100 rounded-full h-2"><div class="bg-gradient-to-r from-emerald-500 to-teal-500 h-2 rounded-full" style="width:${(b.count/bandMax*100)}%"></div></div>
-    </div>`).join('');
+  document.getElementById('anaPriceBand').innerHTML = bandCounts.map(b=>shareRow(b.label, `${b.count} 件`, b.count/bandMax*100)).join('');
 
   // ── Tier 3 委託類別 ──
   const leaseGroups = {};
   myIntake.forEach(r => { const k = r.leaseType || '(未填)'; leaseGroups[k] = (leaseGroups[k]||0)+1; });
   const leaseEntries = Object.entries(leaseGroups).sort((a,b)=>b[1]-a[1]);
-  if (window._anaLeaseChart) window._anaLeaseChart.destroy();
-  window._anaLeaseChart = new Chart(document.getElementById('anaLeaseChart'), {
-    type:'doughnut',
-    data:{
-      labels: leaseEntries.map(e=>e[0]),
-      datasets:[{
-        data: leaseEntries.map(e=>e[1]),
-        backgroundColor:['#f59e0b','#8b5cf6','#3b82f6','#10b981','#ec4899','#6b7280'],
-      }]
-    },
-    options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'right'}}}
-  });
+  barChart('_anaLeaseChart', 'anaLeaseChart', leaseEntries, '件');
 
   // ── Tier 3 平均/中位數月租 ──
   const rents = myIntake.map(r=>r.rentNum).filter(n=>n>0).sort((a,b)=>a-b);
@@ -3182,29 +2802,14 @@ function renderAnalysis(){
   const partners = Object.entries(partnerCount).sort((a,b)=>b[1]-a[1]).slice(0,3);
   const partnerMax = partners[0]?.[1] || 1;
   document.getElementById('anaPartners').innerHTML = partners.length
-    ? partners.map(([name,cnt],i)=>`
-        <div class="flex items-center gap-3">
-          <div class="w-8 text-2xl font-black text-center ${['text-amber-500','text-slate-400','text-orange-400'][i]}">${['🥇','🥈','🥉'][i]}</div>
-          <div class="flex-1">
-            <div class="flex justify-between text-sm mb-0.5"><span class="font-bold">${esc(name)}</span><span class="text-slate-500">協作 ${cnt} 件</span></div>
-            <div class="w-full bg-slate-100 rounded-full h-2"><div class="bg-gradient-to-r from-amber-400 to-orange-500 h-2 rounded-full" style="width:${(cnt/partnerMax*100)}%"></div></div>
-          </div>
-        </div>`).join('')
-    : '<div class="text-center text-slate-400 py-6">獨立作戰：無協作紀錄</div>';
+    ? partners.map(([name,cnt],i)=>rankRow(i, name, `一起接 ${cnt} 件`, cnt/partnerMax*100)).join('')
+    : NONE('都是自己接，沒有跟別人一起接的案子');
 
   // ── Tier 5 獨立 vs 協作 ──
   const soloCount = myIntake.filter(r => (r.devs||[]).length === 1).length;
   const collabCount = myIntake.length - soloCount;
   const collabPct = myIntake.length ? Math.round(collabCount/myIntake.length*100) : 0;
-  if (window._anaCollabChart) window._anaCollabChart.destroy();
-  window._anaCollabChart = new Chart(document.getElementById('anaCollabChart'), {
-    type:'doughnut',
-    data:{
-      labels:['獨立', '協作'],
-      datasets:[{ data:[soloCount, collabCount], backgroundColor:['#3b82f6','#f59e0b'] }]
-    },
-    options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}}}
-  });
+  barChart('_anaCollabChart', 'anaCollabChart', [['獨立', soloCount], ['協作', collabCount]], '件');
   document.getElementById('anaCollabNote').textContent = myIntake.length
     ? `協作比例 ${collabPct}%（${collabCount}/${myIntake.length} 件有夥伴）`
     : '';
@@ -3212,19 +2817,16 @@ function renderAnalysis(){
   // ── Tier 6 預警 ──
   const alerts = [];
   if (daysAgo !== '—') {
-    if (daysAgo > 30) alerts.push({level:'red', text:`🔴 已 ${daysAgo} 天無進案（超過 30 天）`});
-    else if (daysAgo > 14) alerts.push({level:'yellow', text:`🟡 已 ${daysAgo} 天無進案（超過 14 天）`});
+    if (daysAgo > 30) alerts.push({level:'red', text:`已 ${daysAgo} 天無進案（超過 30 天）`});
+    else if (daysAgo > 14) alerts.push({level:'yellow', text:`已 ${daysAgo} 天無進案（超過 14 天）`});
   }
   if (perfMonthsSet.size === 0 && intakeCount > 0) {
-    alerts.push({level:'yellow', text:`🟡 有 ${intakeCount} 件進案但尚無業績入帳`});
+    alerts.push({level:'yellow', text:`有 ${intakeCount} 件進案但尚無業績入帳`});
   }
   const alertSection = document.getElementById('anaAlertSection');
   if (alerts.length) {
     alertSection.classList.remove('hidden');
-    document.getElementById('anaAlerts').innerHTML = alerts.map(a=>{
-      const bg = a.level==='red' ? 'bg-red-50 border-red-200 text-red-800' : 'bg-amber-50 border-amber-200 text-amber-800';
-      return `<div class="border rounded-lg px-4 py-2 text-sm ${bg}">${a.text}</div>`;
-    }).join('');
+    document.getElementById('anaAlerts').innerHTML = alerts.map(a=>`<div class="tip ${a.level==='red'?'bad':'warn'}">${a.text}</div>`).join('');
   } else {
     alertSection.classList.add('hidden');
   }
@@ -3257,33 +2859,31 @@ function classifyLayout(layout){
 let compareMonths = [];
 
 const statusBadge = {
-  match:       '<span class="px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-700">✅ 一致</span>',
-  ragic_more:  '<span class="px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700">📊 Ragic 多</span>',
-  ob_more:     '<span class="px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800">📋 GSheet 多</span>',
-  only_ragic:  '<span class="px-2 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-700">🆕 僅 Ragic</span>',
-  only_ob:     '<span class="px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700">❌ 未 key in</span>',
+  match:       '<span class="chip ok">一致</span>',
+  ragic_more:  '<span class="chip info">Ragic 多</span>',
+  ob_more:     '<span class="chip warn">GSheet 多</span>',
+  only_ragic:  '<span class="chip info">僅 Ragic</span>',
+  only_ob:     '<span class="chip bad">未 key in</span>',
 };
 
 function renderCompare(targetYm){
   const rows = COMPARE[targetYm] || [];
   const matched = rows.filter(r=>r.status==='match').length;
   const issues  = rows.length - matched;
-  document.getElementById('cSummary').textContent = rows.length + ' 人次　✅ 一致 ' + matched + '　⚠️ 差異 ' + issues;
+  document.getElementById('cSummary').textContent = rows.length + ' 人次・一致 ' + matched + '・差異 ' + issues;
   document.querySelectorAll('[data-c]').forEach(c=>c.classList.toggle('active', c.dataset.c===targetYm));
   if(!rows.length){
-    document.getElementById('cTable').innerHTML='<div class="text-center text-slate-400 py-8">無資料</div>';
+    document.getElementById('cTable').innerHTML=NONE('無資料');
     return;
   }
   const sorted = rows.slice().sort((a,b)=>{
     const order={only_ob:0,ob_more:1,ragic_more:2,only_ragic:3,match:4};
     return (order[a.status]??5)-(order[b.status]??5);
   });
-  document.getElementById('cTable').innerHTML = '<table class="w-full text-sm"><thead><tr class="text-left text-xs font-semibold text-slate-500 uppercase border-b-2 border-slate-200"><th class="py-2 px-3">業務</th><th class="py-2 px-3 text-right">Ragic</th><th class="py-2 px-3 text-right">GSheet（OB）</th><th class="py-2 px-3 text-right">差異</th><th class="py-2 px-3">狀態</th></tr></thead><tbody>' +
+  document.getElementById('cTable').innerHTML = '<table class="lt cards"><thead><tr><th>業務</th><th>狀態</th><th class="num">Ragic</th><th class="num">GSheet（OB）</th><th class="num">差異</th></tr></thead><tbody>' +
     sorted.map(r=>{
       const diffStr = r.diff===0?'—':(r.diff>0?'+':'')+fmtMoney(r.diff);
-      const diffCls = r.diff===0?'text-slate-400':r.diff>0?'text-blue-600 font-medium':'text-amber-700 font-medium';
-      const rowCls  = r.status==='match'?'opacity-50':'';
-      return '<tr class="border-b border-slate-100 hover:bg-slate-50 '+rowCls+'"><td class="py-3 px-3 font-medium">'+esc(r.name)+'</td><td class="py-3 px-3 text-right font-mono">'+(r.ragic?fmtMoney(r.ragic):'—')+'</td><td class="py-3 px-3 text-right font-mono">'+(r.ob?fmtMoney(r.ob):'—')+'</td><td class="py-3 px-3 text-right font-mono '+diffCls+'">'+diffStr+'</td><td class="py-3 px-3">'+(statusBadge[r.status]||r.status)+'</td></tr>';
+      return `<tr><td class="nm c-t">${esc(r.name)}</td><td>${statusBadge[r.status]||r.status}</td><td class="num" data-l="Ragic">${r.ragic?fmtMoney(r.ragic):'—'}</td><td class="num" data-l="GSheet">${r.ob?fmtMoney(r.ob):'—'}</td><td class="num c-v ${r.diff===0?'muted':'nm'}">${diffStr}</td></tr>`;
     }).join('') + '</tbody></table>';
 }
 
@@ -3292,8 +2892,8 @@ function buildCompareChips(){
   const container = document.getElementById('cMonthChips');
   container.innerHTML = '';
   compareMonths.slice(0,12).forEach(m=>{
-    const el = document.createElement('span');
-    el.className = 'chip px-3 py-1.5 bg-slate-100 rounded-full text-sm font-medium';
+    const el = document.createElement('button'); el.type = 'button';
+    el.className = 'fchip';
     el.dataset.c = m;
     el.textContent = m;
     el.addEventListener('click', ()=>renderCompare(m));
@@ -3314,7 +2914,9 @@ function renderInventory(){
   document.getElementById('invGenl').textContent  = rows.filter(r=>r.type==='一般出租案').length;
   document.getElementById('invLease').textContent = rows.filter(r=>r.type==='包租案').length;
   document.getElementById('invMgmt').textContent  = rows.filter(r=>r.type==='代管案').length;
-  document.getElementById('invUntyped').textContent = rows.filter(r=>!INV_TYPES.includes(r.type)).length;
+  const untyped = document.getElementById('invUntyped');
+  untyped.textContent = rows.filter(r=>!INV_TYPES.includes(r.type)).length;
+  untyped.className = untyped.textContent === '0' ? '' : 't-bad';
 
   // 新進案件（自接案源）：排除 包租案 + 代管案
   const NEW_TARGET = 10;
@@ -3334,15 +2936,12 @@ function renderInventory(){
     ? `達標 ${reached}/${newItems.length} 人`
     : '';
   document.getElementById('invRanking').innerHTML = newItems.length===0
-    ? '<div class="text-center text-slate-400 py-8">無新進案件</div>'
+    ? NONE('無新進案件')
     : newItems.map(([name,n],i)=>{
         const hit = n >= NEW_TARGET;
         const pct = Math.min(100, Math.round(n/NEW_TARGET*100));
-        const barCls = hit ? 'bg-gradient-to-r from-emerald-400 to-green-500' : 'bg-gradient-to-r from-amber-300 to-orange-400';
-        const numCls = hit ? 'text-emerald-600' : 'text-amber-600';
-        const badgeCls = hit ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500';
-        const hint = hit ? '✅ 達標' : `缺 ${fmtN(NEW_TARGET-n)} 件`;
-        return `<div class="flex items-center gap-4"><span class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm ${badgeCls}">${i+1}</span><div class="flex-1"><div class="flex justify-between mb-1"><span class="font-bold text-slate-800">${esc(name)}<span class="ml-2 text-xs font-normal ${hit?'text-emerald-600':'text-amber-600'}">${hint}</span></span><span class="font-black ${numCls}">${fmtN(n)} <span class="text-sm font-normal text-slate-400">/ ${NEW_TARGET} 件</span></span></div><div class="relative h-2 bg-slate-100 rounded-full overflow-hidden"><div class="bar h-full ${barCls} rounded-full" style="width:${pct}%"></div></div></div></div>`;
+        const hint = hit ? '達標' : `缺 ${fmtN(NEW_TARGET-n)} 件`;
+        return rankRow(i, name, `<b>${fmtN(n)}</b> <small>/ ${NEW_TARGET} 件</small>`, pct, ` <span class="small ${hit?'t-ok':'muted'}">${hint}</span>`);
       }).join('');
 
   // 包租/代管 — 每人分 包租/代管 + 未租件數 + 可展開明細
@@ -3366,57 +2965,39 @@ function renderInventory(){
   });
 
   const mgmtItems = Object.entries(perPerson).sort((a,b)=>b[1].total-a[1].total);
-  const stColor = s => s===VACANT ? 'bg-red-100 text-red-700' : /已收定/.test(s) ? 'bg-blue-100 text-blue-700' : /整理|維修/.test(s) ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600';
+  // 公司案源空著沒租就是要處理，所以這裡的「代租中」是紅的
+  const stColor = s => s===VACANT ? 'bad' : /已收定/.test(s) ? 'info' : /整理|維修/.test(s) ? 'warn' : '';
 
   const renderCases = p => {
     const all = [...p.lease.cases, ...p.mgmt.cases].sort((a,b)=>(a.status===VACANT?-1:0)-(b.status===VACANT?-1:0));
     if (!all.length) return '';
-    return `<div class="mt-3 pt-3 border-t border-slate-100 space-y-2">${all.map(c=>{
-      const typeChip = c.type==='包租案' ? 'bg-amber-100 text-amber-700' : 'bg-purple-100 text-purple-700';
-      const typeLabel = c.type==='包租案' ? '包租' : '代管';
+    return `<table class="lt cards"><thead><tr><th>案名</th><th>狀態</th><th>類型</th><th>地區</th><th class="num">上架天數</th><th class="num">月租</th></tr></thead><tbody>${all.map(c=>{
       const ratioLabel = c.ratio < 1 ? `（${Math.round(c.ratio*100)}%）` : '';
-      return `<div class="flex items-center gap-3 text-sm"><span class="px-2 py-0.5 rounded-full text-xs ${typeChip} shrink-0">${typeLabel}</span><span class="font-medium text-slate-800 flex-1 truncate">${esc(c.name)}${ratioLabel}</span><span class="text-xs text-slate-400">${esc(c.city)}${esc(c.district)}</span><span class="px-2 py-0.5 rounded-full text-xs ${stColor(c.status)} shrink-0">${esc(c.status)}</span><span class="font-mono text-xs text-slate-500 w-20 text-right">${esc(c.rent)}</span><span class="text-xs text-slate-400 w-14 text-right">${c.daysOn}天</span></div>`;
-    }).join('')}</div>`;
+      return `<tr><td class="nm c-t">${esc(c.name)}${ratioLabel}</td><td><span class="chip ${stColor(c.status)}">${esc(c.status)}</span></td><td>${c.type==='包租案' ? '包租' : '代管'}</td><td class="area">${dash(c.city+c.district)}</td><td class="num" data-l="上架">${c.daysOn}天</td><td class="num c-v">${esc(c.rent)}</td></tr>`;
+    }).join('')}</tbody></table>`;
   };
 
   document.getElementById('invMgmtRanking').innerHTML = mgmtItems.length===0
-    ? '<div class="text-center text-slate-400 py-8">無包租/代管案件</div>'
+    ? NONE('無包租／代管案件')
     : mgmtItems.map(([name,p],i)=>{
         const vacant = p.lease.vacant + p.mgmt.vacant;
-        const leaseInfo = p.lease.total > 0 ? `<span class="px-2 py-0.5 rounded-full text-xs bg-amber-100 text-amber-700">包租 ${fmtN(p.lease.total)}${p.lease.vacant>0?` <span class="font-bold">⚠️ 未租 ${fmtN(p.lease.vacant)}</span>`:''}</span>` : '';
-        const mgmtInfo  = p.mgmt.total  > 0 ? `<span class="px-2 py-0.5 rounded-full text-xs bg-purple-100 text-purple-700">代管 ${fmtN(p.mgmt.total)}${p.mgmt.vacant>0?` <span class="font-bold">⚠️ 未租 ${fmtN(p.mgmt.vacant)}</span>`:''}</span>` : '';
-        const vacantBadge = vacant > 0 ? `<span class="ml-2 px-2 py-0.5 rounded-full text-xs bg-red-100 text-red-700 font-bold">空租 ${fmtN(vacant)} 件</span>` : '';
-        return `<details class="group"><summary class="list-none cursor-pointer flex items-center gap-4 hover:bg-slate-50 -mx-3 px-3 py-2 rounded-lg"><span class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm bg-purple-100 text-purple-700 shrink-0">${i+1}</span><div class="flex-1 min-w-0"><div class="flex flex-wrap items-center gap-2"><span class="font-bold text-slate-800">${esc(name)}</span>${leaseInfo}${mgmtInfo}${vacantBadge}</div></div><span class="font-black text-purple-700 shrink-0">${fmtN(p.total)} <span class="text-sm font-normal text-slate-400">件</span></span><span class="text-slate-300 text-xs transition-transform group-open:rotate-180 shrink-0">▼</span></summary>${renderCases(p)}</details>`;
+        const info = (label, k) => k.total > 0 ? `<span class="muted">${label} ${fmtN(k.total)}${k.vacant>0?`（未租 ${fmtN(k.vacant)}）`:''}</span>` : '';
+        const vacantBadge = vacant > 0 ? `<span class="chip bad">空租 ${fmtN(vacant)} 件</span>` : '';
+        return `<details class="rk"><summary><span class="rk-n">${i+1}</span><span class="nm">${esc(name)}</span>${info('包租', p.lease)}${info('代管', p.mgmt)}${vacantBadge}<span class="num"><b>${fmtN(p.total)}</b> <small>件</small></span></summary>${renderCases(p)}</details>`;
       }).join('');
 
   const typeCount = {};
   rows.forEach(r=>{ typeCount[r.type]=(typeCount[r.type]||0)+1; });
-  const typeLabels = Object.keys(typeCount);
-  const typeData   = Object.values(typeCount);
-  const TYPE_COLORS = {'專任出租案':'#6366f1','一般出租案':'#10b981','包租案':'#f59e0b','代管案':'#a855f7','帶看同意':'#94a3b8','社會住宅':'#ef4444'};
-  const typeColors = typeLabels.map(l=>TYPE_COLORS[l]||'#cbd5e1');
-  if(window._invTypeChart) window._invTypeChart.destroy();
-  window._invTypeChart = new Chart(document.getElementById('invTypeChart'),{
-    type:'doughnut',
-    data:{labels:typeLabels,datasets:[{data:typeData,backgroundColor:typeColors}]},
-    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:12}}}}}
-  });
+  barChart('_invTypeChart', 'invTypeChart', Object.entries(typeCount), '件');
 
   let detail = rows;
   if(invTypeFilter!=='all') detail = detail.filter(r=>r.type===invTypeFilter);
-  const statusColors = {'代租中':'bg-emerald-100 text-emerald-700','已收定，可帶看':'bg-blue-100 text-blue-700','已收定，等簽約':'bg-blue-100 text-blue-700','整理中':'bg-amber-100 text-amber-700','維修中':'bg-red-100 text-red-700','即將開放':'bg-cyan-100 text-cyan-700','輸入中':'bg-slate-100 text-slate-600'};
   document.getElementById('invDetail').innerHTML = detail.length===0
-    ? '<div class="text-center text-slate-400 py-8">無符合條件的案件</div>'
-    : `<table class="w-full"><thead><tr class="text-left text-xs font-semibold text-slate-500 uppercase border-b-2 border-slate-200"><th class="py-2 px-2">案名</th><th class="py-2 px-2">狀態</th><th class="py-2 px-2">委託類型</th><th class="py-2 px-2">開發人員</th><th class="py-2 px-2">地區</th><th class="py-2 px-2 text-right">月租</th><th class="py-2 px-2 text-right">上架天數</th></tr></thead><tbody>${
+    ? NONE('無符合條件的案件')
+    : `<table class="lt cards"><thead><tr><th>案名</th><th>狀態</th><th>委託類型</th><th>開發人員</th><th>地區</th><th class="num">月租</th><th class="num">上架天數</th></tr></thead><tbody>${
       detail.map(r=>{
-        const warn = r.daysOn > 90;
-        const rowCls = warn ? 'bg-orange-50' : '';
-        const daysCls = warn ? 'text-orange-600 font-bold' : '';
-        const noDate = r.dateSource==='未填委託日';
-        const daysCell = noDate ? '<span class="text-xs text-slate-400">未填委託日</span>' : `${r.daysOn}天${warn?' ⚠️':''}`;
-        const stCls = statusColors[r.status] || 'bg-slate-100 text-slate-600';
-        const typeCls = r.type==='專任出租案'?'bg-indigo-100 text-indigo-700':r.type==='包租案'?'bg-amber-100 text-amber-700':r.type==='代管案'?'bg-purple-100 text-purple-700':'bg-emerald-100 text-emerald-700';
-        return `<tr class="border-b border-slate-100 hover:bg-slate-50 ${rowCls}"><td class="py-3 px-2 font-medium">${esc(r.name)}</td><td class="py-3 px-2 text-sm"><span class="px-2 py-0.5 rounded-full text-xs ${stCls}">${esc(r.status)}</span></td><td class="py-3 px-2 text-sm"><span class="px-2 py-0.5 rounded-full text-xs ${typeCls}">${esc(r.type)}</span></td><td class="py-3 px-2 text-sm">${esc(r.people)}</td><td class="py-3 px-2 text-sm">${esc(r.city+' '+r.district)}</td><td class="py-3 px-2 text-right font-mono">${esc(r.rent)}</td><td class="py-3 px-2 text-right font-mono ${daysCls}">${daysCell}</td></tr>`;
+        const daysCell = r.dateSource==='未填委託日' ? '<span class="muted">未填委託日</span>' : `${r.daysOn}天`;
+        return `<tr><td class="nm c-t">${esc(r.name)}</td><td>${statusChip(r.status)}</td><td>${esc(r.type)}</td><td class="c-w" data-l="開發">${people(r.people)}</td><td class="area">${dash(r.city+' '+r.district)}</td><td class="num" data-l="月租">${esc(r.rent)}</td><td class="num c-v ${r.daysOn > 90 ? 't-warn nm' : ''}">${daysCell}</td></tr>`;
       }).join('')
     }</tbody></table>`;
 }
@@ -3456,23 +3037,21 @@ function renderOutreach(){
   }).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
   document.getElementById('oConvRanking').innerHTML = convItems.length
     ? rankHtml(convItems, v=>v, '%')
-    : '<div class="text-center text-slate-400 py-8">此區間無轉化</div>';
+    : NONE('此區間無轉化');
 
-  const dots = {green:'🟢',yellow:'🟡',red:'🔴'};
+  const dots = {green:'<span class="t-ok">完整</span>',yellow:'<span class="t-warn">部分</span>',red:'<span class="t-bad">待補</span>'};
   document.getElementById('oDetail').innerHTML = rows.length===0
-    ? '<div class="text-center text-slate-400 py-8">此區間無開發紀錄</div>'
-    : `<table class="w-full"><thead><tr class="text-left text-xs font-semibold text-slate-500 uppercase border-b-2 border-slate-200"><th class="py-2 px-2">日期</th><th class="py-2 px-2">開發人</th><th class="py-2 px-2">屋主</th><th class="py-2 px-2">電話</th><th class="py-2 px-2">經營次數</th><th class="py-2 px-2">完整度</th><th class="py-2 px-2">狀態</th></tr></thead><tbody>${
+    ? NONE('此區間無開發紀錄')
+    : `<table class="lt cards"><thead><tr><th>屋主</th><th>狀態</th><th>開發人</th><th>完整度</th><th>電話</th><th class="num">經營次數</th><th class="num">日期</th></tr></thead><tbody>${
       rows.map(r=>{
-        const extraTag = r.extraCount ? `<span class="text-xs text-slate-400 ml-1">+${r.extraCount} 筆</span>` : '';
+        const extraTag = r.extraCount ? ` <span class="muted">+${r.extraCount} 筆</span>` : '';
         const propLink = r.matchedName
           ? (r.matchedRid
-              ? ` → <a href="https://ap15.ragic.com/wuohome/operation/4/${r.matchedRid}" target="_blank" class="text-indigo-600 hover:underline">${esc(r.matchedName)}</a>${extraTag}`
-              : ` → <span class="text-slate-600">${esc(r.matchedName)}</span>${extraTag}`)
+              ? ` <a href="https://ap15.ragic.com/wuohome/operation/4/${r.matchedRid}" target="_blank">${esc(r.matchedName)}</a>${extraTag}`
+              : ` ${esc(r.matchedName)}${extraTag}`)
           : '';
-        const statusTag = r.status==='已接委託'
-          ? `<span class="px-2 py-0.5 rounded-full text-xs bg-emerald-100 text-emerald-700">已接委託</span>${propLink}`
-          : '<span class="px-2 py-0.5 rounded-full text-xs bg-slate-100 text-slate-600">潛在屋主</span>';
-        return `<tr class="border-b border-slate-100 hover:bg-slate-50"><td class="py-3 px-2 text-sm whitespace-nowrap">${esc(r.date)}</td><td class="py-3 px-2 font-medium">${esc(r.dev)}</td><td class="py-3 px-2 text-sm">${esc(r.owner||'—')}</td><td class="py-3 px-2 text-sm">${r.phone||'—'}</td><td class="py-3 px-2 text-sm text-center">${r.logCount}</td><td class="py-3 px-2 text-center">${dots[r.completeness]||'—'}</td><td class="py-3 px-2">${statusTag}</td></tr>`;
+        const statusTag = r.status==='已接委託' ? `<span class="chip ok">已接委託</span>${propLink}` : '<span class="chip">潛在屋主</span>';
+        return `<tr><td class="nm c-t">${dash(r.owner)}</td><td class="c-w">${statusTag}</td><td data-l="開發">${dash(r.dev)}</td><td data-l="完整度">${dots[r.completeness]||'—'}</td><td data-l="電話">${dash(r.phone)}</td><td class="num" data-l="經營次數">${r.logCount}</td><td class="num c-v">${esc(r.date)}</td></tr>`;
       }).join('')
     }</tbody></table>`;
 }
@@ -3505,25 +3084,12 @@ function renderClients(){
 
   const srcCount = {};
   rows.forEach(r=>{ srcCount[r.source]=(srcCount[r.source]||0)+1; });
-  const srcLabels = Object.keys(srcCount);
-  const srcData   = Object.values(srcCount);
-  const srcColors = ['#3b82f6','#ef4444','#f59e0b','#8b5cf6','#10b981','#ec4899','#94a3b8'];
-  if(window._clSourceChart) window._clSourceChart.destroy();
-  window._clSourceChart = new Chart(document.getElementById('clSourceChart'),{
-    type:'doughnut',
-    data:{labels:srcLabels,datasets:[{data:srcData,backgroundColor:srcColors.slice(0,srcLabels.length)}]},
-    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:12}}}}}
-  });
+  barChart('_clSourceChart', 'clSourceChart', Object.entries(srcCount), '人');
 
   document.getElementById('clDetail').innerHTML = rows.length===0
-    ? '<div class="text-center text-slate-400 py-8">此區間無客戶紀錄</div>'
-    : `<table class="w-full"><thead><tr class="text-left text-xs font-semibold text-slate-500 uppercase border-b-2 border-slate-200"><th class="py-2 px-2">日期</th><th class="py-2 px-2">服務人員</th><th class="py-2 px-2">客戶名稱</th><th class="py-2 px-2">來源</th></tr></thead><tbody>${
-      rows.map(r=>{
-        const srcTag = r.source==='未標記'
-          ? '<span class="px-2 py-0.5 rounded-full text-xs bg-slate-100 text-slate-500">未標記</span>'
-          : `<span class="px-2 py-0.5 rounded-full text-xs bg-blue-100 text-blue-700">${esc(r.source)}</span>`;
-        return `<tr class="border-b border-slate-100 hover:bg-slate-50"><td class="py-3 px-2 text-sm whitespace-nowrap">${esc(r.date)}</td><td class="py-3 px-2 font-medium">${esc(r.staff)}</td><td class="py-3 px-2 text-sm">${esc(r.client||'—')}</td><td class="py-3 px-2">${srcTag}</td></tr>`;
-      }).join('')
+    ? NONE('此區間無客戶紀錄')
+    : `<table class="lt cards"><thead><tr><th>客戶名稱</th><th>服務人員</th><th>來源</th><th class="num">日期</th></tr></thead><tbody>${
+      rows.map(r=>`<tr><td class="nm c-t">${dash(r.client)}</td><td data-l="服務人員">${dash(r.staff)}</td><td data-l="來源">${r.source==='未標記' ? '<span class="muted">未標記</span>' : esc(r.source)}</td><td class="num c-v">${esc(r.date)}</td></tr>`).join('')
     }</tbody></table>`;
 }
 
@@ -3583,8 +3149,8 @@ function renderSources() {
   window.DASH_NUMBERS = Object.fromEntries(rows.map(r => [r.key, r.value]));
   const fmt = v => typeof v === 'number' ? v.toLocaleString('en-US') : (v || '—');
   document.getElementById('srcRange').textContent = '「本月」指今天所在月份；表內數字和各分頁預設畫面一致。';
-  document.getElementById('srcBody').innerHTML = `<table class="w-full text-sm"><thead><tr class="text-left text-xs text-slate-500 border-b-2 border-slate-200"><th class="py-2 px-2">分頁</th><th class="py-2 px-2">數字</th><th class="py-2 px-2 text-right">目前值</th><th class="py-2 px-2">來源</th><th class="py-2 px-2">算法</th></tr></thead><tbody>${
-    rows.map(r => `<tr class="border-b border-slate-100 align-top"><td class="py-2 px-2 text-slate-500 whitespace-nowrap">${esc(r.tab)}</td><td class="py-2 px-2 font-semibold text-slate-800">${esc(r.label)}</td><td class="py-2 px-2 text-right font-mono" data-key="${r.key}">${esc(fmt(r.value))}</td><td class="py-2 px-2 text-slate-600">${esc(r.source)}</td><td class="py-2 px-2 text-slate-500">${esc(r.method)}</td></tr>`).join('')
+  document.getElementById('srcBody').innerHTML = `<table class="lt cards"><thead><tr><th>數字</th><th class="num">目前值</th><th>分頁</th><th>來源</th><th>算法</th></tr></thead><tbody>${
+    rows.map(r => `<tr><td class="nm c-t">${esc(r.label)}</td><td class="num c-v" data-key="${r.key}">${esc(fmt(r.value))}</td><td class="muted">${esc(r.tab)}</td><td class="c-w" data-l="來源">${esc(r.source)}</td><td class="c-w" data-l="算法">${esc(r.method)}</td></tr>`).join('')
   }</tbody></table>`;
 }
 
@@ -3607,6 +3173,7 @@ async function loadRestAndRender(){
     return;
   }
   REST_TABS.forEach(t => document.getElementById('panel-'+t).classList.remove('rest-wait'));
+  syncPressed();
 }
 
 (async function init(){
@@ -3619,10 +3186,9 @@ async function loadRestAndRender(){
     const now = new Date();
     const ts = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
     // FIX-2026-04-28-loading: 移除 perfNote 殘骸，直接寫入時間戳
-    const gsheetNote = PERF_GSHEET_UPDATED
-      ? `　<span class="text-slate-400">・</span>　GSheet 快照 <span class="font-semibold text-emerald-700">${PERF_GSHEET_UPDATED}</span>`
-      : '';
-    document.getElementById('updateStatus').innerHTML = `資料更新於　${snapshotLabel()}（載入 ${elapsed}s）${gsheetNote}`;
+    const gsheetNote = PERF_GSHEET_UPDATED ? `　<span class="day-c">業績表更新於 ${PERF_GSHEET_UPDATED}</span>` : '';
+    document.getElementById('updateStatus').innerHTML = `<span class="day-c">資料更新於 ${snapshotLabel()}</span>${gsheetNote}`;
+    document.getElementById('loadNote').textContent = `這次開頁花了 ${elapsed} 秒`;
     document.getElementById('refreshBtn').classList.remove('hidden');
 
     // Build UI（首頁要的先畫；庫存／開發／客戶／業務分析等背景資料到了再畫）
@@ -3637,6 +3203,7 @@ async function loadRestAndRender(){
     // 資料比對是給管理部對帳用，一般同仁看不到；網址加 ?admin=1 才出現
     if (new URLSearchParams(location.search).get('admin') === '1') document.querySelectorAll('.admin-only').forEach(x => x.classList.remove('hidden'));
     renderAd591();
+    syncPressed();
     loadRestAndRender();
 
     // Fade out loading
@@ -3646,28 +3213,18 @@ async function loadRestAndRender(){
 
     // URL param: ?tab=recurring 自動切換 tab
     const urlTab = new URLSearchParams(location.search).get('tab');
-    if (urlTab) {
-      const target = document.querySelector(`.tab[data-tab="${urlTab}"]`);
-      if (target) {
-        document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
-        document.querySelectorAll('.tab-panel').forEach(x => x.classList.remove('active'));
-        target.classList.add('active');
-        document.getElementById('panel-' + urlTab).classList.add('active');
-        document.getElementById('tabDesc').textContent = TAB_DESC[urlTab] || '';
-        if (urlTab === 'recurring') renderRecurring();
-      }
-    }
+    if (urlTab && document.querySelector(`.tab[data-tab="${urlTab}"]`)) selectTab(urlTab);
 
   } catch(err) {
     console.error('Dashboard load error:', err);
     if (!document.getElementById('loadingText')) return;  // 首頁已出來，錯誤在背景階段，由 loadRestAndRender 處理
-    document.getElementById('loadingText').textContent = '❌ 資料載入失敗';
-    document.getElementById('loadingDetail').textContent = err.message + '　— 請檢查網路連線或重新整理';
-    document.getElementById('loadingDetail').innerHTML += '<br><button onclick="location.reload()" class="mt-4 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">重新整理</button>';
+    document.getElementById('loadingText').textContent = '資料沒有載入成功';
+    document.getElementById('loadingDetail').textContent = '請先確認網路有連上，再按「重新整理」。還是不行，請把這行字傳給系統部：' + err.message;
+    document.getElementById('loadingDetail').innerHTML += '<button type="button" onclick="location.reload()" class="btn">重新整理</button>';
   }
 })();
 </script>
-<script>window.WH_BUG_REPORT = Object.assign({ screenshot: true }, window.WH_BUG_REPORT);</script>
+<script>window.WH_BUG_REPORT = Object.assign({ screenshot: true, guard: '.wrap :is(span,td,b,small,p,.h)' }, window.WH_BUG_REPORT);  // guard：右下角有字時，回報鈕縮到旁邊，不蓋住字</script>
 <script src="bug-report.js"></script>
 </body>
 </html>
