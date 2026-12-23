@@ -215,9 +215,10 @@ main{padding-block:8px 112px;min-height:80vh}
 .day.we{background:var(--bg2)}
 .day.today{background:var(--today-soft)}
 .day.today .dh .n{background:var(--ink);color:var(--on-ink);padding-inline:6px;margin-left:-6px}
-.dh{display:flex;align-items:baseline;gap:8px;min-height:32px}
+.dh{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;min-height:32px}
 .dh .n{font-family:var(--mono);font-size:26px;line-height:32px;font-weight:600;letter-spacing:-.05em}
 .dh .w{font-size:14px;line-height:20px;color:var(--ink3)}
+.dh .hol{font-size:14px;line-height:20px;font-weight:600;color:var(--ink);white-space:nowrap}
 .dh .flag{margin-left:auto;align-self:center;color:var(--ink3);display:inline-flex;align-items:center;gap:4px;font-size:13px;line-height:18px;white-space:nowrap}
 .dh .pill{align-self:center}
 .day.today .dh .flag{color:var(--ink);font-weight:600}
@@ -331,6 +332,7 @@ main{padding-block:8px 112px;min-height:80vh}
 .mx .dt{position:sticky;left:0;z-index:2;text-align:left;font-weight:400;min-width:76px;height:var(--h);padding-inline:8px;color:var(--ink3);white-space:nowrap;border-right:1px solid var(--line2);cursor:pointer;transition:background-color 150ms var(--ease)}
 .mx .dt .n{display:inline-block;min-width:20px;text-align:right;margin-right:4px;font-family:var(--mono);font-size:15px;font-weight:600;letter-spacing:-.03em;color:var(--ink)}
 .mx .dt .nr{display:inline-block;margin-left:3px;padding-inline:1px;font-size:14px;line-height:18px;letter-spacing:-.05em;font-weight:600;background:var(--red-soft);color:var(--red)}
+.mx .dt .hol{display:block;margin-top:-2px;font-size:12px;line-height:14px;font-weight:600;color:inherit}
 .mx tr.we td,.mx tr.we .dt{background:var(--bg2)}
 .mx tr.we .dt{color:var(--ink)}
 .mx tr.wk td,.mx tr.wk .dt{box-shadow:inset 0 1px 0 var(--ink3)}
@@ -572,6 +574,8 @@ function isPastD(d){return SC._cmpDateStr(ds(d),TODAY)<0}
 function isFutureD(d){return SC._cmpDateStr(ds(d),TODAY)>0}
 function fmtMD(d){return S.month+'/'+d+'（'+WEEK[S.M.days[d].dow]+'）'}
 function isWE(d){var w=S.M.days[d].dow;return w===0||w===6}
+function holName(d){return SC.getHolidayName(S.year,S.month,d)}
+function isOffDay(d){return isWE(d)||!!holName(d)}   // 只管底色；打掃、值班、休假規則不看這個
 function hasTruck(d){return S.M.days[d].truck}
 function kindOf(n){var e=S.byName[n];return e?SC.dutyV2Kind(e):'biz'}
 function groupLabel(n){return SC.NEXT_KIND_LABEL[kindOf(n)]}
@@ -892,7 +896,7 @@ function monthCounts(){
 /* ================= 全體 ================= */
 function dayHTML(d){
   var day=S.M.days[d],me=S.who;
-  var cls='day'+(isWE(d)?' we':'')+(isTodayD(d)?' today':'')+(isPastD(d)?' past':'');
+  var hol=holName(d),cls='day'+(isOffDay(d)?' we':'')+(isTodayD(d)?' today':'')+(isPastD(d)?' past':'');
   var flag=isTodayD(d)?'<span class="flag">今天</span>':(!day.truck?'<span class="flag" title="清潔隊不收">'+IC.noTruck+'沒車</span>':'');
   var rows=day.clean.map(function(x){
     var miss=x.missedFloors.length;
@@ -907,7 +911,7 @@ function dayHTML(d){
   var names=day.rest.map(function(x){return x.name});
   var half={};day.rest.forEach(function(x){if(SC.HALF_REST_LABEL[x.kind])half[x.name]=SC.HALF_REST_LABEL[x.kind]});
   var open=!!S.openRest[d];
-  return '<article class="'+cls+'" aria-label="'+fmtMD(d)+'"><div class="dh"><span class="n">'+d+'</span><span class="w">週'+WEEK[day.dow]+'</span>'+(day.noRest?'<span class="pill pill-off">禁休</span>':'')+flag+'</div>'+
+  return '<article class="'+cls+'" aria-label="'+fmtMD(d)+(hol?' '+hol:'')+'"><div class="dh"><span class="n">'+d+'</span><span class="w">週'+WEEK[day.dow]+'</span>'+(hol?'<span class="hol">'+esc(hol)+'</span>':'')+(day.noRest?'<span class="pill pill-off">禁休</span>':'')+flag+'</div>'+
     '<div class="rows">'+rows+'</div>'+
     '<button class="restbtn" data-rest="'+d+'" aria-expanded="'+open+'">休假 '+names.length+' 人'+IC.caret+'</button>'+
     (open?'<p class="restnames">'+(names.map(function(x){return dn(x)+(half[x]?'（'+half[x]+'）':'')}).join('、')||'沒有人休假')+'</p>':'')+'</article>';
@@ -978,13 +982,13 @@ function cellLabel(n,d){
   if(v.duty)bits.push('值班'+(v.duty.state==='noshow'?'（沒到班）':v.duty.state==='notrash'?'（未倒垃圾）':''));
   if(v.rest)bits.push(isRedRest(v)?'正職休假':SC.HALF_REST_LABEL[v.rest.kind]||v.rest.kind);
   var out=SC.offsiteWhere(n,ds(d));
-  if(!bits.length)bits.push(out?'在'+out+'上班':v.red?'正職休假改上班':'未排');
+  if(!bits.length)bits.push(out?'在'+out+'上班':v.red?(v.cancelled?'正職休假改上班':'還沒預排見紅休'):'未排');
   return s+bits.join('、');
 }
 function rowHTML(d,cols){
   var day=S.M.days[d];
-  var cl=[isWE(d)?'we':'',day.dow===1?'wk':'',isTodayD(d)?'td':'',day.noRest?'nr':''].join(' ');
-  var r='<th class="dt" scope="row" data-col="'+d+'"'+(day.truck?'':' title="清潔隊不收，沒垃圾車"')+'><span class="n">'+d+'</span>'+WEEK[day.dow]+(day.noRest?'<span class="nr">禁休</span>':'')+(day.truck?'':'<span class="vh">沒垃圾車</span>')+'</th>';
+  var hol=holName(d),cl=[isOffDay(d)?'we':'',day.dow===1?'wk':'',isTodayD(d)?'td':'',day.noRest?'nr':''].join(' ');
+  var r='<th class="dt" scope="row" data-col="'+d+'"'+(day.truck?'':' title="清潔隊不收，沒垃圾車"')+'><span class="n">'+d+'</span>'+WEEK[day.dow]+(day.noRest?'<span class="nr">禁休</span>':'')+(day.truck?'':'<span class="vh">沒垃圾車</span>')+(hol?'<span class="hol">'+esc(hol)+'</span>':'')+'</th>';
   var gi=0;
   S.groups.forEach(function(g){
     g.people.forEach(function(p,i){
@@ -1964,7 +1968,7 @@ function rulesHTML(){
     :'<li>週三、週日清潔隊不收，不排清運。</li>';
   return '<h2>排班規則說明</h2><div class="body">'+
     '<h3>班表怎麼看</h3><ul>'+
-    '<li>空白就是上班，黃底是今天，粗線分週。</li>'+
+    '<li>空白就是上班，灰底是六日和國定假日，黃底是今天，粗線分週。</li>'+
     '<li><span class="tag-rest">休</span> 排休，<span class="tag-rest tx">特</span> 特休，<span class="tag-rest qj">假</span> 請假。</li>'+
     '<li><span class="tag-rest half">上休</span> 上午休、下午上班；<span class="tag-rest half">下休</span> 上午上班、下午休。各算半天。</li>'+
     '<li><span class="tag-rest red">休</span> 正職休假（'+esc(names)+'），六日和國定假日休假，不算在月休內。</li>'+
