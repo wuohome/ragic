@@ -1,5 +1,5 @@
 // 國定假日標示（CARD-972，2026-12-23）：平日的國定假日底色跟六日一樣、日期旁寫假日名稱；
-// 見紅休的人紅日沒紀錄時，真的取消過才寫「改上班」，還沒預排的寫「還沒預排見紅休」。
+// 見紅休的人紅日沒紀錄時，真的取消過才寫「改上班」，還沒預排的寫「沒有排見紅休」。
 // 執行：node tests/holiday-mark.test.mjs（不連 Ragic、不連網路）
 import fs from "node:fs";
 import vm from "node:vm";
@@ -46,9 +46,9 @@ test("一般平日沒有底色也沒有名稱；六日有底色沒有名稱", ()
 test("isWE 本身只看六日，元旦不算（給規則用時不會被底色帶歪）", () => {
     assert.equal(page(2027, 1).isWE(1), false);
 });
-test("還沒預排：寫「還沒預排見紅休」，不寫改上班", () => {
+test("還沒預排：寫「沒有排見紅休」，不寫改上班", () => {
     const s = page(2027, 1).cellLabel(RED, 1);
-    assert.ok(s.includes("還沒預排見紅休"), s);
+    assert.ok(s.includes("沒有排見紅休"), s);
     assert.ok(!s.includes("改上班"), s);
 });
 test("真的取消過見紅休：寫「正職休假改上班」", () => {

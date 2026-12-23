@@ -982,7 +982,7 @@ function cellLabel(n,d){
   if(v.duty)bits.push('值班'+(v.duty.state==='noshow'?'（沒到班）':v.duty.state==='notrash'?'（未倒垃圾）':''));
   if(v.rest)bits.push(isRedRest(v)?'正職休假':SC.HALF_REST_LABEL[v.rest.kind]||v.rest.kind);
   var out=SC.offsiteWhere(n,ds(d));
-  if(!bits.length)bits.push(out?'在'+out+'上班':v.red?(v.cancelled?'正職休假改上班':'還沒預排見紅休'):'未排');
+  if(!bits.length)bits.push(out?'在'+out+'上班':v.red?(v.cancelled?'正職休假改上班':'沒有排見紅休'):'未排');
   return s+bits.join('、');
 }
 function rowHTML(d,cols){
