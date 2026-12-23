@@ -3,6 +3,7 @@
 // 真實名單在 schedule-common.js 會隨人事改，這裡把測試釘在當時的名單。NO_DUTY_NAMES 的行為另有專門測試（duty-v2.test.mjs）。
 export const PIN_ROSTER = `
 ;Object.assign(SC, {
+    GOV_REST_NAMES: ["張瓊安", "沈郁雯", "呂鴻墀", "王芳瑜", "曾琬容"],
     OFFICE_DUTY_NAMES: ["張瓊安", "韓珊珊", "沈郁雯", "呂鴻墀", "王芳瑜", "曾琬容"],
     DUTY_OFF_WEEKDAYS: { "曾琬容": [1, 5] },
     DUTY_OFF_WHERE: { "曾琬容": "如果人生" },
