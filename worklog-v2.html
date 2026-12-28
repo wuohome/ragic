@@ -362,7 +362,7 @@ function perfLine(n){
   if(!perfVisible())return "";
   const pn=$("perfNote");if(pn)pn.hidden=false;
   const p=perfOf(n);if(!p)return "";const W0=WorklogPerf.fmtWan, team=p.shared?`兩人合計 ${W0(p.teamTotal)}`:""; // Joan：忠豪＋WeiWei 個人顯示各半，另列兩人合計
-  const W=WorklogPerf.fmtWan, tip=`今年（115 年）${p.firstYm}月到${PERF.lastYm}月，共 ${p.months} 個月；平均每月＝今年業績 ÷ ${p.months} 個月`;
+  const W=WorklogPerf.fmtWan, tip=`今年（${WorklogPerf.YEAR_ROC} 年）${p.firstYm}月到${PERF.lastYm}月，共 ${p.months} 個月；平均每月＝今年業績 ÷ ${p.months} 個月`;
   return `<span class="perf" title="${esc(tip)}"><span>今年業績 ${W(p.total)}</span><span>平均每月 ${W(p.avg)}</span>${team?`<span>${team}</span>`:""}</span>`;
 }
 // 2026-11-10 業績表不再是公開檔：看板載入成功（身分確認後）才向 Worker 要 worklogPerf，成功一次就不再抓

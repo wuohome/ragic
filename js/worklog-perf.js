@@ -3,7 +3,7 @@
 // 差別：「—」／空白／0 一律當沒有資料，不退而讀「業務獎金」欄（staff-dashboard 的 fallback 會讀 cols[3]，這裡不要）。
 // ponytail-debt: 別名表是 staff-dashboard.html NAME_ALIASES 的子集複製；日後兩邊該抽成共用檔，避免新增暱稱時漏改一邊。
 (function (root) {
-  const YEAR_ROC = 115; // 民國 115 年 = 2026
+  const YEAR_ROC = new Date(Date.now() + 8 * 3600e3).getUTCFullYear() - 1911; // 今年（台北時間）的民國年；原本寫死 115，跨年會停在舊數字（O-217）
   const ALIASES = {
     '小方': '方鼎文', '心瑜': '陳心瑜', 'kelly': '陳心瑜', 'Kelly': '陳心瑜', '馬丁': '關宗宇', '張傳': '詹張傳', '宣佑': '林宣佑',
     '小碩': '劉子碩', '惠慈': '吳惠慈', '炫儒': '吳炫儒', 'TINA': '蕭靜芳', '蕭靜芳(TINA)': '蕭靜芳', 'TINA（蕭靜芳）': '蕭靜芳',
@@ -49,6 +49,6 @@
     return Object.keys(p.byName).length ? p : null;
   }
 
-  const api = { parse, fmtWan, fromText };
+  const api = { parse, fmtWan, fromText, YEAR_ROC };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.WorklogPerf = api;
 })(typeof window !== 'undefined' ? window : globalThis);
