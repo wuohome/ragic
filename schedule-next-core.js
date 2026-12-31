@@ -104,6 +104,11 @@ SC.nextBuildMonth = (records, year, month) => {
             else day.rest.push({ id: r.id, name: r.emp, kind: "見紅休" });
             return;
         }
+        if (r.type === "公休") {
+            day.closed = true;
+            day.rest.push({ id: r.id, name: r.emp, kind: "公休" });
+            return;
+        }
         if (r.type === "排休" || r.type === "特休" || r.type === "請假" || SC.HALF_REST_TYPES.includes(r.type)) day.rest.push({ id: r.id, name: r.emp, kind: r.type });
     });
     for (let d = 1; d <= dim; d++) {
@@ -268,14 +273,21 @@ SC.nextChecks = (M, todayStr, opts) => {
     for (let d = 1; d <= M.dim; d++) {
         const day = M.days[d];
         const fixable = SC._cmpDateStr(day.ds, todayStr) > 0;
-        if (!day.noRest) {
-            const got = [...new Set(day.cleanRecs.map((c) => c.floor))].sort();
-            const miss = [1, 2, 3, 4].filter((f) => !got.includes(f));
-            if (!got.length) out.push({ d, kind: "clean", fix: fixable ? "clean" : null, text: `${lab(d)}還沒排打掃` });
-            else if (miss.length) out.push({ d, kind: "clean", fix: fixable ? "clean" : null, text: `${lab(d)}只排了 ${floorsText(got)}，還缺 ${span(miss)}` });
+        if (day.closed) {
+            if (fixable) {
+                if (day.clean.length) out.push({ d, kind: "twice", fix: null, text: `${lab(d)}是店公休，但排了打掃：${day.clean.map((g) => g.name).join("、")}` });
+                if (day.duty.length) out.push({ d, kind: "twice", fix: null, text: `${lab(d)}是店公休，但排了值班：${day.duty.map((x) => x.name).join("、")}` });
+            }
+        } else {
+            if (!day.noRest) {
+                const got = [...new Set(day.cleanRecs.map((c) => c.floor))].sort();
+                const miss = [1, 2, 3, 4].filter((f) => !got.includes(f));
+                if (!got.length) out.push({ d, kind: "clean", fix: fixable ? "clean" : null, text: `${lab(d)}還沒排打掃` });
+                else if (miss.length) out.push({ d, kind: "clean", fix: fixable ? "clean" : null, text: `${lab(d)}只排了 ${floorsText(got)}，還缺 ${span(miss)}` });
+            }
+            if (!day.duty.length) out.push({ d, kind: "duty", fix: fixable ? "duty" : null, text: `${lab(d)}沒有值班的人` });
+            else if (day.duty.length > 1) out.push({ d, kind: "duty", fix: null, text: `${lab(d)}有 ${day.duty.length} 人值班：${day.duty.map((x) => x.name).join("、")}` });
         }
-        if (!day.duty.length) out.push({ d, kind: "duty", fix: fixable ? "duty" : null, text: `${lab(d)}沒有值班的人` });
-        else if (day.duty.length > 1) out.push({ d, kind: "duty", fix: null, text: `${lab(d)}有 ${day.duty.length} 人值班：${day.duty.map((x) => x.name).join("、")}` });
     }
     const names = [...new Set(Object.values(M.days).flatMap((day) => day.clean.map((g) => g.name)))];
     names.forEach((n) => {
@@ -556,14 +568,24 @@ SC.nextPlanDuty = (o) => {
     const zhibanByDate = {};
     recs.forEach((r) => { if (r.type === "值班" && SC.nextInMonth(r, year, month)) zhibanByDate[r.date] = r.emp; });
 
-    // 當天不可排：排休／特休／請假／下休／見紅休（已取消的不算）、生日、到職日以前；上休傍晚還在，照常排
+    // 當天不可排：排休／特休／請假／下休／見紅休（已取消的不算）／公休、生日、到職日以前；上休傍晚還在，照常排
+    // 若該日有「公休」紀錄（店不開門），整天對所有同仁皆不排打掃（含後續新到職同仁）。
     const offByDate = {};
+    const closedDutyDates = new Set();
     recs.forEach((r) => {
         if (r.type === "值日" || r.type === "禁休" || r.type === "值班") return;
-        if (SC.inForEvening(r.type)) return;
         if (!SC.nextInMonth(r, year, month)) return;
+        const normDs = SC.fmtDate(..._nextYMD(r.date));
+        if (r.type === "公休") closedDutyDates.add(normDs);
+        if (SC.inForEvening(r.type)) return;
         if (r.type === "見紅休" && r.isAuto === SC.GOV_REST_CANCELLED) return;
-        (offByDate[r.date] ||= new Set()).add(r.emp);
+        (offByDate[normDs] ||= new Set()).add(r.emp);
+    });
+    const noRestOrClosed = { ...(noRest || {}) };
+    closedDutyDates.forEach((ds) => {
+        noRestOrClosed[ds] = true;
+        const s = (offByDate[ds] ||= new Set());
+        allEmployees.forEach((e) => s.add(e.name));
     });
     const dim = new Date(year, month, 0).getDate();
     for (let day = 1; day <= dim; day++) {
@@ -591,7 +613,7 @@ SC.nextPlanDuty = (o) => {
     const plan = SC.planDutyV2({
         year, month, todayStr,
         people: allEmployees.map((e) => ({ name: e.name, hire: e.hire, useAvg: avgTargets.includes(e.name) })),
-        offByDate, zhibanByDate, prevCleanByDate, prevZhibanByDate, noRest, fixedByDate: manualByDate,
+        offByDate, zhibanByDate, prevCleanByDate, prevZhibanByDate, noRest: noRestOrClosed, fixedByDate: manualByDate,
         prevDayCounts: SC.dutyV2PrevPoints(SC.nextPrevPointsInput(o.raw), prevYear, prevMonth),
         rand: o.rand,
     });
@@ -689,11 +711,15 @@ SC.nextPlanZhiban = (o) => {
     const nearPen = (n, ds) => SC.DUTY_EXTRA_RULES === false ? 0 : [-2, -1, 0, 1, 2].reduce((s, k) => s + ((k !== -1 && k !== 1 && cleanOn(n, SC.dsShift(ds, k))) ? 1 : 0) + ((k === -2 || k === 2) && dutyDay[SC.dsShift(ds, k)] === n ? 1 : 0), 0);
 
     // 當月所有不是值班／值日／禁休的紀錄＝當天不能值班的人（對照舊頁的 leaves 狀態）；上休傍晚還在，可以值班
+    // 若該日有「公休」紀錄（店不開門，如春假），整天不排值班。
     const onLeaveByDate = {};
+    const closedDates = new Set();
     recs.forEach((r) => {
         if (r.type === "值日" || r.type === "禁休" || r.type === "值班") return;
+        const normDs = SC.fmtDate(..._nextYMD(r.date));
+        if (r.type === "公休" && SC.nextInMonth(r, year, month)) closedDates.add(normDs);
         if (SC.inForEvening(r.type)) return;
-        (onLeaveByDate[r.date] ||= new Set()).add(r.emp);
+        (onLeaveByDate[normDs] ||= new Set()).add(r.emp);
     });
 
     const dim = new Date(year, month, 0).getDate();
@@ -703,6 +729,7 @@ SC.nextPlanZhiban = (o) => {
     let lastPick = "";
     for (let day = 1; day <= dim; day++) {
         const dateStr = SC.fmtDate(year, month, day);
+        if (closedDates.has(dateStr)) { lastPick = ""; continue; }
         if (fixedDay(dateStr)) {
             const lk = zLocked[dateStr];
             if (lk && lk.name) {
