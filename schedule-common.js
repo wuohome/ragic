@@ -243,8 +243,20 @@ SC.LEAVE_KINDS = Object.freeze({
     "下休": { days: 0.5, evening: false },
 });
 SC.HALF_REST_TYPES = Object.freeze(["上休", "下休"]);
-// 「排休」那一組：點格子依序切換 排休 → 上休 → 下休 → 上班
+// 半天假（上休／下休）僅限張瓊安排定（2026-12-31 瓊安拍板；與 Worker 端 HALF_REST_ALLOWED_NAMES 同步）
+SC.HALF_REST_ALLOWED_NAMES = Object.freeze(["張瓊安"]);
+SC.canScheduleHalfRest = (viewer) => !!(viewer && SC.HALF_REST_ALLOWED_NAMES.includes(viewer.name));
+// 「排休」那一組：點格子依序切換 排休 → 上休 → 下休 → 上班（未開放半天假時只切 排休 ↔ 上班；既有的上休／下休點一下直接取消）
 SC.REST_CYCLE = Object.freeze(["排休", "上休", "下休"]);
+SC.nextRestKind = (cur, busy, allowHalf = false) => {
+    const start = SC.REST_CYCLE.indexOf(cur);
+    for (let j = start + 1; j < SC.REST_CYCLE.length; j++) {
+        const k = SC.REST_CYCLE[j];
+        if (!allowHalf && SC.HALF_REST_TYPES.includes(k)) continue;
+        if (!busy || SC.inForEvening(k)) return k;
+    }
+    return "";
+};
 SC.leaveDays = (type) => (SC.LEAVE_KINDS[type] ? SC.LEAVE_KINDS[type].days : 0);
 // 只有上休傍晚還在；其他休假類型（含表外的舊值）都當作那天傍晚不在，維持原本行為
 SC.inForEvening = (type) => !!(SC.LEAVE_KINDS[type] && SC.LEAVE_KINDS[type].evening);

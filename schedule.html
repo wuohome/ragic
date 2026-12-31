@@ -521,9 +521,9 @@ body:has(#mxwrap) .shell{padding-top:var(--bar)}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="modalRoot"></div>
 
-<script src="schedule-common.js?v=20261223-1"></script>
+<script src="schedule-common.js?v=20261231-1"></script>
 <script src="schedule-duty-v2.js?v=20261211-1"></script>
-<script src="schedule-next-core.js?v=20261211-1"></script>
+<script src="schedule-next-core.js?v=20261231-1"></script>
 <script src="schedule-pc-core.js?v=20261126-1"></script>
 <script src="schedule-fund-core.js?v=20261106-1"></script>
 <script src="js/staff-gate.js?v=20261128-1"></script>
@@ -551,7 +551,7 @@ function toast(msg,err){
 var S={
   boot:'login',            // login 等登入｜loading｜ready｜error
   err:'',errTitle:'',errAct:'retry',
-  viewer:null,perms:{view:false,schedule:false,confirm:false},
+  viewer:null,perms:{view:false,schedule:false,confirm:false,halfRest:false},
   dutyPool:null,
   pc:[],empJson:{},
   year:0,month:0,
@@ -742,6 +742,7 @@ function start(){
   whoami().then(function(v){
     S.viewer={name:v.name,role:v.role,department:v.department||''};
     S.perms=SC.nextPerms(S.viewer);
+    if(!S.perms.halfRest&&(S.mode==='am'||S.mode==='pm'))S.mode='rest';
     $('#tabSched').hidden=!S.perms.schedule;
     if(S.view==='sched'&&!S.perms.schedule)S.view='me';
     return (S.perms.schedule?Promise.all([loadDutyPool().catch(function(){}),loadPc().catch(function(){})]):Promise.resolve()).then(loadData);
@@ -1108,9 +1109,11 @@ function pcHTML(){
 }
 function renderSched(){
   if(!S.perms.schedule)return '<div class="view"><div class="state"><h1>這一頁只有珊珊和瓊安能用</h1><p>你可以看「我的班」「全體」「公平帳」。</p></div></div>';
+  if(!S.perms.halfRest&&(S.mode==='am'||S.mode==='pm'))S.mode='rest';
+  var modes=[['rest','排休']].concat(S.perms.halfRest?[['am','上休'],['pm','下休']]:[], [['texiu','特休'],['qingjia','請假'],['duty','值班'],['clean','打掃'],['confirm','標記沒做']]);
   return '<div class="view"><div id="shead">'+headHTML()+'</div>'+
     '<div class="tools"><div class="seg"><span class="lb">點格子改</span><div role="group" aria-label="點格子時要改的項目">'+
-    [['rest','排休'],['am','上休'],['pm','下休'],['texiu','特休'],['qingjia','請假'],['duty','值班'],['clean','打掃'],['confirm','標記沒做']].map(function(m){return '<button data-mode="'+m[0]+'" aria-pressed="'+(S.mode===m[0])+'">'+m[1]+'</button>'}).join('')+
+    modes.map(function(m){return '<button data-mode="'+m[0]+'" aria-pressed="'+(S.mode===m[0])+'">'+m[1]+'</button>'}).join('')+
     '</div></div><div class="toolset">'+
     '<details name="tools"><summary>檢查<b id="chkN"></b></summary><div class="panel"><div id="schk">'+checksHTML()+'</div></div></details>'+
     '<details name="tools"'+(S.perms.confirm?'':' hidden')+'><summary>標記沒做</summary><div class="panel"><div id="scf">'+confirmHTML()+'</div></div></details>'+
@@ -1184,10 +1187,9 @@ function clickCell(n,d){
     delete S.cellBusy[key];rebuild();refreshSched();
   });
 }
-/* 排休那一組的下一步：排休 → 上休 → 下休 → 上班（回 ''）。當天有值班或打掃，跳過傍晚不在的排休、下休 */
+/* 排休那一組的下一步：僅瓊安可切換 排休 → 上休 → 下休 → 上班；其餘人 排休 ↔ 上班（既有上休／下休點一下取消） */
 function nextRestKind(cur,busy){
-  for(var j=SC.REST_CYCLE.indexOf(cur)+1;j<SC.REST_CYCLE.length;j++){var k=SC.REST_CYCLE[j];if(!busy||SC.inForEvening(k))return k}
-  return '';
+  return SC.nextRestKind(cur,busy,!!(S.perms&&S.perms.halfRest));
 }
 function restWord(k){return SC.HALF_REST_LABEL[k]||(k==='排休'?'休假':k)}
 function typeBody(k){var o={};o[F.TYPE]=k;return o}
@@ -1195,6 +1197,7 @@ function confirmRedOff(n,d){return uiConfirm('取消見紅休？','<p><b>'+esc(n
 function doRest(n,d,v,kind){
   var perm=SC.nextCanEditRest({viewer:S.viewer,target:n,ds:ds(d),todayStr:TODAY,hasRedRecord:false});
   if(!perm.ok){toast(perm.why,true);return}
+  if(SC.HALF_REST_TYPES.indexOf(kind)>=0&&!(S.perms&&S.perms.halfRest)){toast('上休／下休已關閉，僅限瓊安排定。',true);return}
   var when=esc(n)+' '+fmtMD(d);
   var busy=!!(v.duty||v.clean);
   function create(){
@@ -1223,7 +1226,7 @@ function doRest(n,d,v,kind){
     return apiUpdate(rec.id,(function(){var o={};o[F.IS_AUTO]='';return o})()).then(function(){toast(when+'還原成正職休假。')});
   }
   var busyWith=v.duty?'值班':v.clean?'打掃':'';
-  if(kind==='排休'&&busyWith)kind=nextRestKind('',true);
+  if(kind==='排休'&&busyWith&&S.perms&&S.perms.halfRest)kind=nextRestKind('',true);
   if(busyWith&&kind!=='請假'&&!SC.inForEvening(kind)){toast(when+'已排'+busyWith+'，先取消才能排'+kind+'。',true);return}
   if(SC.inForEvening(kind))busyWith='';
   return restPreChecks(n,d,kind).then(function(ok){
@@ -1367,10 +1370,13 @@ function selfRest(d){
   else if(c.rest){toast('這天是'+c.rest.kind+'，請找珊珊調整。',true);run=Promise.resolve()}
   else{
     nx=nextRestKind('',busy);
-    run=restPreChecks(n,d,nx).then(function(ok){
-      if(!ok)return;var e=S.byName[n],extra={};if(e&&e.dept)extra[F.DEPT]=e.dept;
-      return apiCreate(newBody(n,d,nx,extra)).then(function(){toast('已排 '+S.month+'/'+d+' '+restWord(nx)+'。'+(busy?'這天還有'+(c.duty?'值班':'打掃')+'，傍晚照常。':''))});
-    });
+    if(!nx){toast(S.month+'/'+d+' 已排'+(c.duty?'值班':'打掃')+'，請先協調換人才能排休。',true);run=Promise.resolve()}
+    else{
+      run=restPreChecks(n,d,nx).then(function(ok){
+        if(!ok)return;var e=S.byName[n],extra={};if(e&&e.dept)extra[F.DEPT]=e.dept;
+        return apiCreate(newBody(n,d,nx,extra)).then(function(){toast('已排 '+S.month+'/'+d+' '+restWord(nx)+'。'+(busy?'這天還有'+(c.duty?'值班':'打掃')+'，傍晚照常。':''))});
+      });
+    }
   }
   run.catch(function(err){toast('儲存失敗：'+(err&&err.message||err),true)}).then(function(){delete S.cellBusy[key];rebuild();render()});
 }
@@ -1971,7 +1977,7 @@ function rulesHTML(){
     '<h3>班表怎麼看</h3><ul>'+
     '<li>空白就是上班，灰底是六日和國定假日，黃底是今天，粗線分週。</li>'+
     '<li><span class="tag-rest">休</span> 排休，<span class="tag-rest tx">特</span> 特休，<span class="tag-rest qj">假</span> 請假。</li>'+
-    '<li><span class="tag-rest half">上休</span> 上午休、下午上班；<span class="tag-rest half">下休</span> 上午上班、下午休。各算半天。</li>'+
+    '<li><span class="tag-rest half">上休</span> 上午休、下午上班；<span class="tag-rest half">下休</span> 上午上班、下午休。各算半天（僅限瓊安排定）。</li>'+
     '<li><span class="tag-rest red">休</span> 正職休假（'+esc(names)+'），六日和國定假日休假，不算在月休內。</li>'+
     '<li>其他同仁一個月休 '+limit+' 天。班表最下面統計每人的休假和值班，未休、多休會標出來；兼職不算。</li>'+
     '<li>值班外框是未倒垃圾，斜線是沒到班；打掃斜線是沒掃。</li>'+
@@ -1979,8 +1985,9 @@ function rulesHTML(){
     '<h3>排休</h3><ul>'+
     '<li>在「我的班」自己排，下個月起都可以提前排。</li>'+
     '<li>到當月最後一天都能改下個月的休假；月份開始後鎖定，要改請找珊珊。</li>'+
-    '<li>在「我的排休」點日期切換：休假 → 上休 → 下休 → 上班；正職休假的日子不能改。</li>'+
-    (S.perms.schedule?'<li>排班頁「點格子改」選「上休」或「下休」再點格子，就排半天；再點一次取消。</li><li>每月先按「預排見紅休」，'+esc(names)+'的六日和國定假日會自動排好；有人要來上班，選「排休」點那格改上班。</li>':'')+
+    '<li>在「我的排休」點日期切換：'+(S.perms.halfRest?'休假 → 上休 → 下休 → 上班':'休假 ↔ 上班（原本已排的上休／下休點一下可取消）')+'；正職休假的日子不能改。</li>'+
+    (S.perms.halfRest?'<li>排班頁「點格子改」選「上休」或「下休」再點格子，就排半天；再點一次取消。</li>':'')+
+    (S.perms.schedule?'<li>每月先按「預排見紅休」，'+esc(names)+'的六日和國定假日會自動排好；有人要來上班，選「排休」點那格改上班。</li>':'')+
     '<li>值班、打掃都在傍晚：上休當天照常排；下休當天跟排休一樣不排。</li></ul>'+
     '<h3>值班</h3><ul>'+
     '<li>19:00 到 20:00 多留一小時。</li>'+

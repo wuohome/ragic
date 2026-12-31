@@ -52,7 +52,7 @@
 </head>
 <body style="margin:0;background:#f8fafc;min-height:100vh">
 <div id="root"></div>
-<script src="schedule-common.js?v=20261223-1"></script>
+<script src="schedule-common.js?v=20261231-1"></script>
 <script src="js/staff-gate.js?v=20261128-1"></script>
 <script type="text/babel">
 
@@ -618,6 +618,7 @@ function PersonalView({ emp, onBack }) {
   const [loading,     setLoading]     = React.useState(true);
   const [err,         setErr]         = React.useState(null);
   const [savingCells, setSavingCells] = React.useState({}); // key -> true
+  const viewerRef = React.useRef(null);
 
   const { toasts, show: showToast } = useToast();
   const [confirmState, setConfirmState] = React.useState({ open: false, message: '', resolve: null });
@@ -650,11 +651,15 @@ function PersonalView({ emp, onBack }) {
     const date = fmtDate(year, month, d);
     const cellKey = emp.name + '__' + date;
     const existingRecs = leaves[cellKey] || [];
-    // 排休那一組依序切換：排休 → 上休 → 下休 → 上班。當天有打掃或值班，只能上休（傍晚還在）
+    // 2026-12-31：半天假（上休／下休）僅限張瓊安於正式版 schedule.html 排定；
+    // 本頁只切換 排休 ↔ 上班，原本已排的上休／下休點一下直接取消，方便夥伴重新排假。
     const existingForMode = existingRecs.find(r => SC.REST_CYCLE.includes(r.type));
     const busy = (duties[cellKey] || []).length > 0 || existingRecs.some(r => r.type === '值班');
-    const cycle = SC.REST_CYCLE.filter(k => !busy || SC.inForEvening(k));
-    const nextKind = cycle[cycle.indexOf(existingForMode ? existingForMode.type : '') + 1] || '';
+    const nextKind = SC.nextRestKind(existingForMode ? existingForMode.type : '', busy, false);
+    if (!existingForMode && !nextKind) {
+      showToast(`這天已排${(duties[cellKey] || []).length > 0 ? '打掃' : '值班'}，請先協調換人才能排休`, 'error');
+      return;
+    }
 
     setSavingCells(prev => ({ ...prev, [cellKey]: true }));
     try {
@@ -674,7 +679,7 @@ function PersonalView({ emp, onBack }) {
           else next[cellKey] = filtered;
           return next;
         });
-        showToast(`已移除 ${month}/${d} 排休`);
+        showToast(`已移除 ${month}/${d} ${SC.HALF_REST_LABEL[existingForMode.type] || existingForMode.type}`);
       } else {
         const ragicId = await apiCreateLeave(emp.name, date, year, month, nextKind);
         const newRec = { ragicId: String(ragicId), type: nextKind, empName: emp.name, date };
@@ -697,21 +702,42 @@ function PersonalView({ emp, onBack }) {
       showToast('這個月已鎖定，要改請找珊珊', 'error');
       return;
     }
+    let viewer = viewerRef.current;
+    if (!viewer) {
+      try {
+        const res = await SC.proxyFetch('scheduleWhoami');
+        viewer = await res.json();
+        if (!res.ok || !viewer || !viewer.name) throw new Error('無法確認登入身分');
+        viewerRef.current = viewer;
+      } catch (e) {
+        showToast('請先完成同仁登入再調整排休', 'error');
+        return;
+      }
+    }
+    if (viewer.role !== 'admin' && viewer.name !== emp.name) {
+      showToast('只能修改自己的排休，不能動別人的班表', 'error');
+      return;
+    }
     const date = fmtDate(year, month, d);
     const cellKey = emp.name + '__' + date;
     const existing = leaves[cellKey] || [];
     // 這天已經有特休、請假：不能再疊一筆排休（同新版排班頁「我的排休」的規則），要改請找珊珊。
-    // 有打掃或值班的日子只能排上休（傍晚還在），由 doToggleCell 處理
+    // 2026-12-31 起關閉半天假選項，有打掃或值班的日子不可再直接排上休（原本已排的半天假仍可點一下取消）。
     if (!existing.some(r => SC.REST_CYCLE.includes(r.type))) {
       const busy = (existing.find(r => (r.type === '特休' || r.type === '請假')) || {}).type;
       if (busy) { showToast(`這天已排${busy}，要改請找珊珊`, 'error'); return; }
+      const hasClean = (duties[cellKey] || []).length > 0;
+      const hasZhiban = existing.some(r => r.type === '值班');
+      if (hasClean || hasZhiban) {
+        showToast(`這天已排${hasClean ? '打掃' : '值班'}，請先協調換人才能排休`, 'error');
+        return;
+      }
     }
     // 排休上限警告（當月有三節 → 9 天，否則 8 天）；上休、下休各算半天
     if (!existing.some(r => SC.REST_CYCLE.includes(r.type))) {
       const count = Object.values(leaves).reduce((n, recs) => n + recs.filter(r => r.empName === emp.name && SC.REST_CYCLE.includes(r.type)).reduce((t, r) => t + SC.leaveDays(r.type), 0), 0);
       const limit = SC.monthLeaveLimit(year, month);
-      const busyDay = (duties[cellKey] || []).length > 0 || existing.some(r => r.type === '值班');
-      if (count + (busyDay ? 0.5 : 1) > limit) {
+      if (count + 1 > limit) {
         const ok = await openConfirm(`您本月已排休 ${count} 天，超過 ${limit} 天上限，確定要繼續？`);
         if (!ok) return;
       }
@@ -1110,7 +1136,7 @@ function TeamView({ emps, onBack }) {
             </div>
             <div style={{ fontSize:13,color:'#374151',lineHeight:1.7 }}>
               <p><b>📋 狀態</b></p>
-              <p>排休（綠）= 月休、上休／下休（淺綠）= 上午或下午休半天、特休（黃）= 特別休假、請假（灰）= 事病假<br/>{SC.isDutyV2Month(year, month) ? <>值班（橘）= 19:00-20:00 多留並倒垃圾 🗑️、值日（藍/紫/青/橘）= 打掃，每天整棟 1F–4F（業務、兼職一人掃整棟；內勤兩人一組）</> : <>值班（橘）= 19:00-20:00 多留、值日（藍/青/橘）= 打掃 1F/2F/3F；4F 只在週五</>}<br/>休假（灰）= 正職休假（{SC.GOV_REST_NAMES.join('、')}，週末/國定假日{SC.isPrescheduledRestMonth(year, month) ? '，已排定的天數' : '自動標記'}）</p>
+              <p>排休（綠）= 月休、上休／下休（淺綠）= 上午或下午休半天（僅限瓊安排定）、特休（黃）= 特別休假、請假（灰）= 事病假<br/>{SC.isDutyV2Month(year, month) ? <>值班（橘）= 19:00-20:00 多留並倒垃圾 🗑️、值日（藍/紫/青/橘）= 打掃，每天整棟 1F–4F（業務、兼職一人掃整棟；內勤兩人一組）</> : <>值班（橘）= 19:00-20:00 多留、值日（藍/青/橘）= 打掃 1F/2F/3F；4F 只在週五</>}<br/>休假（灰）= 正職休假（{SC.GOV_REST_NAMES.join('、')}，週末/國定假日{SC.isPrescheduledRestMonth(year, month) ? '，已排定的天數' : '自動標記'}）</p>
               <hr style={{ border:'none',borderTop:'1px solid #e5e7eb',margin:'12px 0' }}/>
               <p><b>⚡ 值班規則</b></p>
               <ul style={{ paddingLeft:20,margin:'4px 0' }}>

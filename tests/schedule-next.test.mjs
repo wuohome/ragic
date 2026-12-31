@@ -114,14 +114,15 @@ const tests = [];
 const test = (name, fn) => tests.push({ name, fn });
 
 // ═════════ 單元：權限 ═════════
-test("權限：珊珊、瓊安可排班與確認；一般同仁只能看；沒有身分什麼都不行", () => {
+test("權限：珊珊、瓊安可排班與確認；僅瓊安可排上休／下休；一般同仁只能看；沒有身分什麼都不行", () => {
     const SC = plainSC();
-    eq(SC.nextPerms({ name: "韓珊珊", role: "admin" }), { view: true, schedule: true, confirm: true });
-    eq(SC.nextPerms({ name: "張瓊安", role: "admin" }), { view: true, schedule: true, confirm: true });
-    eq(SC.nextPerms({ name: "白欣宜", role: "staff" }), { view: true, schedule: false, confirm: false });
-    eq(SC.nextPerms(null), { view: false, schedule: false, confirm: false });
-    eq(SC.nextPerms({}), { view: false, schedule: false, confirm: false });
+    eq(SC.nextPerms({ name: "韓珊珊", role: "admin" }), { view: true, schedule: true, confirm: true, halfRest: false });
+    eq(SC.nextPerms({ name: "張瓊安", role: "admin" }), { view: true, schedule: true, confirm: true, halfRest: true });
+    eq(SC.nextPerms({ name: "白欣宜", role: "staff" }), { view: true, schedule: false, confirm: false, halfRest: false });
+    eq(SC.nextPerms(null), { view: false, schedule: false, confirm: false, halfRest: false });
+    eq(SC.nextPerms({}), { view: false, schedule: false, confirm: false, halfRest: false });
     eq([...SC.NEXT_ADMIN_NAMES], ["韓珊珊", "張瓊安"]);
+    eq([...SC.HALF_REST_ALLOWED_NAMES], ["張瓊安"]);
 });
 
 test("權限：下個月起都能排、到月底都能改、月份開始後鎖定；見紅休那天不能點、只能改自己；珊珊不受限", () => {

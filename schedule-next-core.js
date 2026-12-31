@@ -25,7 +25,8 @@ SC.NEXT_ADMIN_NAMES = Object.freeze(["韓珊珊", "張瓊安"]);
 SC.nextPerms = (viewer) => {
     const ok = !!(viewer && viewer.name);
     const admin = ok && viewer.role === "admin";
-    return { view: ok, schedule: admin, confirm: admin };
+    const halfRest = ok && SC.canScheduleHalfRest(viewer);
+    return { view: ok, schedule: admin, confirm: admin, halfRest };
 };
 
 /**

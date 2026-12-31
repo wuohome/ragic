@@ -105,6 +105,34 @@ test("檢查清單：下休當天有值班要提醒衝突；上休當天有值�
     assert.equal(checks("排休").length, 1);
 });
 
+test("權限與切換（2026-12-31）：只有張瓊安可排上休／下休；其他人只切排休與上班，既有半天假點一下取消", () => {
+    const SC = mkSC();
+    assert.equal(SC.canScheduleHalfRest({ name: "張瓊安", role: "admin" }), true);
+    assert.equal(SC.canScheduleHalfRest({ name: "韓珊珊", role: "admin" }), false);
+    assert.equal(SC.canScheduleHalfRest({ name: "白欣宜", role: "staff" }), false);
+    assert.equal(SC.canScheduleHalfRest(null), false);
+
+    // 張瓊安（allowHalf=true）維持原本循環
+    assert.equal(SC.nextRestKind("", false, true), "排休");
+    assert.equal(SC.nextRestKind("排休", false, true), "上休");
+    assert.equal(SC.nextRestKind("上休", false, true), "下休");
+    assert.equal(SC.nextRestKind("下休", false, true), "");
+    assert.equal(SC.nextRestKind("", true, true), "上休");
+    assert.equal(SC.nextRestKind("上休", true, true), "");
+
+    // 非張瓊安（allowHalf=false）：無值班打掃時 排休 ↔ 上班；既有上休／下休點一下直接取消
+    assert.equal(SC.nextRestKind("", false, false), "排休");
+    assert.equal(SC.nextRestKind("排休", false, false), "");
+    assert.equal(SC.nextRestKind("上休", false, false), "");
+    assert.equal(SC.nextRestKind("下休", false, false), "");
+
+    // 非張瓊安（allowHalf=false）：當天有值班或打掃時不能新增半天假，但既有的上休／下休仍可取消
+    assert.equal(SC.nextRestKind("", true, false), "");
+    assert.equal(SC.nextRestKind("排休", true, false), "");
+    assert.equal(SC.nextRestKind("上休", true, false), "");
+    assert.equal(SC.nextRestKind("下休", true, false), "");
+});
+
 let fail = 0;
 for (const t of tests) {
     try { await t.fn(); console.log("✅", t.name); }
