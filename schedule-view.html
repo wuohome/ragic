@@ -52,7 +52,7 @@
 </head>
 <body style="margin:0;background:#f8fafc;min-height:100vh">
 <div id="root"></div>
-<script src="schedule-common.js?v=20261231-2"></script>
+<script src="schedule-common.js?v=20261231-3"></script>
 <script src="js/staff-gate.js?v=20261128-1"></script>
 <script type="text/babel">
 
@@ -102,6 +102,7 @@ const STATUS_CONFIG = {
   '清運':  { bg:'#3b82f6', text:'#fff', label:'🗑️' },      // 全棟垃圾清運（沿用值日藍）
   '清運未掃':{ bg:'#ffb3c6', text:'#000', label:'🗑️未掃' },
   '見紅休':{ bg:'#9ca3af', text:'#fff', label:'休假' },
+  '春節連假':{ bg:'#cbd5e1', text:'#334155', label:'春節連假' },
   '公休':  { bg:'#cbd5e1', text:'#334155', label:'公休' },
   '禁休':  { bg:'#be123c', text:'#fff', label:'\u{1F6AB}' },
 };
@@ -762,7 +763,7 @@ function PersonalView({ emp, onBack }) {
       const date = fmtDate(year, month, d);
       // 已取消的見紅休不算數，那天要能正常點排休（例如六日去當助教後想在該日登記別的假別）
       const hasLockedRest = (leaves[emp.name + '__' + date] || [])
-        .some(r => (r.type === '見紅休' && r.isAuto !== SC.GOV_REST_CANCELLED) || r.type === '公休');
+        .some(r => (r.type === '見紅休' && r.isAuto !== SC.GOV_REST_CANCELLED) || SC.isClosedRestType(r.type));
       if (hasLockedRest) return false;
       return true;
     }

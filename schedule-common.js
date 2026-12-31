@@ -241,8 +241,11 @@ SC.LEAVE_KINDS = Object.freeze({
     "見紅休": { days: 1, evening: false },
     "上休": { days: 0.5, evening: true },
     "下休": { days: 0.5, evening: false },
-    "公休": { days: 0, evening: false }, // 店公休（例如春假不開門）：不計入月休額度、當天不排值班與打掃
+    "春節連假": { days: 0, evening: false }, // 全店連假（不區分彼此）：不計入月休額度、當天不排值班與打掃
+    "公休": { days: 0, evening: false },     // 舊稱相容
 });
+SC.CLOSED_REST_TYPES = Object.freeze(["春節連假", "公休"]);
+SC.isClosedRestType = (type) => SC.CLOSED_REST_TYPES.includes(type);
 SC.HALF_REST_TYPES = Object.freeze(["上休", "下休"]);
 // 半天假（上休／下休）僅限張瓊安排定（2026-12-31 瓊安拍板；與 Worker 端 HALF_REST_ALLOWED_NAMES 同步）
 SC.HALF_REST_ALLOWED_NAMES = Object.freeze(["張瓊安"]);
@@ -436,7 +439,7 @@ SC.computeFairnessLedger = (employees, leaveRecords, todayStr) => {
             });
         });
 
-    const OFF_TYPES = new Set(["排休", "特休", "請假", "下休", "禁休", "公休"]);
+    const OFF_TYPES = new Set(["排休", "特休", "請假", "下休", "禁休", "春節連假", "公休"]);
 
     days.forEach(dateStr => {
         const parts = dateStr.split("/").map(Number);
@@ -446,8 +449,8 @@ SC.computeFairnessLedger = (employees, leaveRecords, todayStr) => {
         const isHoliday = SC.isGovHoliday(dateStr, isWeekend);
         const period = SC._cmpDateStr(dateStr, SC.FAIRNESS_CUTOVER_DATE) < 0 ? "pre701" : "post701";
         const dayRecs = byDate[dateStr] || [];
-        // 店公休（如春假不開門）：不計算樓層／清運／值班的應攤 expected，避免全員憑空欠帳
-        if (dayRecs.some(r => r.type === "公休")) return;
+        // 全店連假／公休：不計算樓層／清運／值班的應攤 expected，避免全員憑空欠帳
+        if (dayRecs.some(r => SC.isClosedRestType(r.type))) return;
         const noRestToday = dayRecs.some(r => r.type === "禁休");
 
         // 當天不可排原因：請假/排休/特休（不含值班/值日 type，那些不算「不可排」）

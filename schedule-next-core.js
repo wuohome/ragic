@@ -104,9 +104,10 @@ SC.nextBuildMonth = (records, year, month) => {
             else day.rest.push({ id: r.id, name: r.emp, kind: "見紅休" });
             return;
         }
-        if (r.type === "公休") {
+        if (SC.isClosedRestType(r.type)) {
             day.closed = true;
-            day.rest.push({ id: r.id, name: r.emp, kind: "公休" });
+            if (!day.closedLabel) day.closedLabel = r.type;
+            day.rest.push({ id: r.id, name: r.emp, kind: r.type });
             return;
         }
         if (r.type === "排休" || r.type === "特休" || r.type === "請假" || SC.HALF_REST_TYPES.includes(r.type)) day.rest.push({ id: r.id, name: r.emp, kind: r.type });
@@ -205,12 +206,12 @@ SC.nextRestTally = (M) => {
     }
     return out;
 };
-// 應休天數：見紅休名單＝當月六日與國定假日（扣禁休日）；兼職不算（回 null）；其他人＝月休上限
+// 應休天數：見紅休名單＝當月六日與國定假日（扣禁休日與全店連假／公休日）；兼職不算（回 null）；其他人＝月休上限
 SC.nextRestTarget = (M, emp) => {
     if (!emp || emp.hire === "兼職") return null;
     if (!SC.GOV_REST_NAMES.includes(emp.name)) return SC.monthLeaveLimit(M.year, M.month);
     let n = 0;
-    for (let d = 1; d <= M.dim; d++) if (SC.isGovRestDay(M.year, M.month, d) && !M.days[d].noRest) n++;
+    for (let d = 1; d <= M.dim; d++) if (SC.isGovRestDay(M.year, M.month, d) && !M.days[d].noRest && !M.days[d].closed) n++;
     return n;
 };
 // 少休看總天數（特休、請假也算休到）；多休只看排休＋見紅休＋半天假，特休和請假不算多休。t = SC.nextRestTally 的一筆
@@ -275,8 +276,9 @@ SC.nextChecks = (M, todayStr, opts) => {
         const fixable = SC._cmpDateStr(day.ds, todayStr) > 0;
         if (day.closed) {
             if (fixable) {
-                if (day.clean.length) out.push({ d, kind: "twice", fix: null, text: `${lab(d)}是店公休，但排了打掃：${day.clean.map((g) => g.name).join("、")}` });
-                if (day.duty.length) out.push({ d, kind: "twice", fix: null, text: `${lab(d)}是店公休，但排了值班：${day.duty.map((x) => x.name).join("、")}` });
+                const cl = day.closedLabel || "春節連假";
+                if (day.clean.length) out.push({ d, kind: "twice", fix: null, text: `${lab(d)}是${cl}，但排了打掃：${day.clean.map((g) => g.name).join("、")}` });
+                if (day.duty.length) out.push({ d, kind: "twice", fix: null, text: `${lab(d)}是${cl}，但排了值班：${day.duty.map((x) => x.name).join("、")}` });
             }
         } else {
             if (!day.noRest) {
@@ -576,7 +578,7 @@ SC.nextPlanDuty = (o) => {
         if (r.type === "值日" || r.type === "禁休" || r.type === "值班") return;
         if (!SC.nextInMonth(r, year, month)) return;
         const normDs = SC.fmtDate(..._nextYMD(r.date));
-        if (r.type === "公休") closedDutyDates.add(normDs);
+        if (SC.isClosedRestType(r.type)) closedDutyDates.add(normDs);
         if (SC.inForEvening(r.type)) return;
         if (r.type === "見紅休" && r.isAuto === SC.GOV_REST_CANCELLED) return;
         (offByDate[normDs] ||= new Set()).add(r.emp);
@@ -717,7 +719,7 @@ SC.nextPlanZhiban = (o) => {
     recs.forEach((r) => {
         if (r.type === "值日" || r.type === "禁休" || r.type === "值班") return;
         const normDs = SC.fmtDate(..._nextYMD(r.date));
-        if (r.type === "公休" && SC.nextInMonth(r, year, month)) closedDates.add(normDs);
+        if (SC.isClosedRestType(r.type) && SC.nextInMonth(r, year, month)) closedDates.add(normDs);
         if (SC.inForEvening(r.type)) return;
         (onLeaveByDate[normDs] ||= new Set()).add(r.emp);
     });

@@ -50,7 +50,7 @@
 // 2026-11-20：舊版只剩排班檢視頁「全體排班」內嵌閱覽用；直接開一律轉到正式排班頁（原本的 4 碼編輯密碼拿掉）
 if (!new URLSearchParams(location.search).has('readonly')) location.replace('schedule.html');
 </script>
-<script src="schedule-common.js?v=20261231-2"></script>
+<script src="schedule-common.js?v=20261231-3"></script>
 <script src="js/staff-gate.js?v=20261128-1"></script>
 <script src="schedule-duty-v2.js"></script>
 <script type="text/babel">
@@ -1931,7 +1931,7 @@ const App = () => {
                 }
                 // 新制真實紀錄，獨立計數，不算進請假；標記「已取消」的那天是上班日，不計入休假
                 else if (v.type === "見紅休") { if (v.isAuto !== GOV_REST_CANCELLED) govRestDays++; }
-                else if (v.type === "公休") { /* 店公休不計入月休與請假統計 */ }
+                else if (SC.isClosedRestType(v.type)) { /* 全店連假／公休不計入月休與請假統計 */ }
                 else qingjia++;
             });
         });
@@ -2242,7 +2242,7 @@ const App = () => {
                                 // 未來日期（含今天之後）不驗，避免「尚未排班」被誤判為異常
                                 const warnMsgs = [];
                                 const isPastOrToday = dateStr <= todayStr;
-                                const isClosedDay = Object.entries(leaves).some(([k, arr]) => k.endsWith("|" + dateStr) && Array.isArray(arr) && arr.some(e => e.type === "公休"));
+                                const isClosedDay = Object.entries(leaves).some(([k, arr]) => k.endsWith("|" + dateStr) && Array.isArray(arr) && arr.some(e => SC.isClosedRestType(e.type)));
                                 if (!nrInfo && !isClosedDay && isPastOrToday) {
                                     const floorGroup = { "1F": [], "2F": [], "3F": [], "4F": [], "_none": [] };
                                     dutyList.forEach(d => {
@@ -2330,8 +2330,8 @@ const App = () => {
                                                     segments.push({ color: "#22c55e", label: "排休", short: "休", missed: false });
                                                 } else if (l.type === "特休") {
                                                     segments.push({ color: "#eab308", label: "特休", short: "特", missed: false });
-                                                } else if (l.type === "公休") {
-                                                    segments.push({ color: "#94a3b8", label: "公休", short: "公休", missed: false });
+                                                } else if (SC.isClosedRestType(l.type)) {
+                                                    segments.push({ color: "#94a3b8", label: l.type, short: l.type, missed: false });
                                                 } else {
                                                     segments.push({ color: "#7a7b7a", label: l.type, short: "假", missed: false });
                                                 }
